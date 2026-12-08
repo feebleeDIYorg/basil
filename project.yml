@@ -43,6 +43,15 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         LSRequiresIPhoneOS: true
         UILaunchScreen: {}
+        # "Öffnen in": CamAPS-Exporte (.txt) aus Dateien oder Mail an Basil übergeben.
+        # Die Datei wird in die App kopiert (Documents/Inbox) und nach dem Einlesen gelöscht.
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: CamAPS-Export
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.plain-text
+        LSSupportsOpeningDocumentsInPlace: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft

@@ -62,9 +62,8 @@ Die Versionsnummer steht in `Config/VersionOverride.xcconfig`, die Build-Nummer 
 ## Bedienung
 
 1. App starten. Beim ersten Start erscheint einmalig ein Hinweis, dass die App keine Therapieempfehlung gibt, der mit `Verstanden` bestätigt wird.
-2. `CamAPS-Datei importieren` wählen.
-3. Eine CamAPS-Textdatei auswählen.
-4. Zeitraum und Trimming-Anteil einstellen. Die Auswertung rechnet bei jeder Änderung sofort neu.
+2. `CamAPS-Datei importieren` wählen und eine CamAPS-Textdatei auswählen. Alternativ die Datei in Dateien oder Mail über `Teilen` bzw. `Öffnen in` an Basil übergeben.
+3. Zeitraum und Trimming-Anteil einstellen. Die Auswertung rechnet bei jeder Änderung sofort neu.
 
 Die App zeigt zwei Diagramme und eine Tabelle:
 

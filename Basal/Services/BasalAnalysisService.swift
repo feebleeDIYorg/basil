@@ -20,7 +20,9 @@ enum BasalAnalysisError: LocalizedError, Equatable {
 struct BasalAnalysisService {
     private let calendar: Calendar
 
-    init(timeZone: TimeZone = TimeZone(identifier: "Europe/Berlin")!) {
+    // CamAPS schreibt lokale Uhrzeiten ohne Zeitzone. Sie werden in der Zeitzone des Geräts
+    // gelesen, damit Sommerzeitwechsel dort richtig gerechnet werden.
+    init(timeZone: TimeZone = .current) {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         self.calendar = calendar

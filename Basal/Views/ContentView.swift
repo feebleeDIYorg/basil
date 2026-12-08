@@ -30,6 +30,9 @@ struct ContentView: View {
             }
             .background(Color(.systemGroupedBackground))
             .navigationTitle("Basil")
+            .onOpenURL { url in
+                viewModel.importFile(from: url)
+            }
             .fileImporter(
                 isPresented: $viewModel.isImporting,
                 allowedContentTypes: [.plainText, .text],
