@@ -24,7 +24,9 @@ struct CamAPSParser {
     private let timeZone: TimeZone
     private let dateFormatter: DateFormatter
 
-    init(timeZone: TimeZone = TimeZone(identifier: "Europe/Berlin")!) {
+    // CamAPS schreibt lokale Uhrzeiten ohne Zeitzone. Sie werden in der Zeitzone des Geräts
+    // gelesen, damit Sommerzeitwechsel dort richtig gerechnet werden.
+    init(timeZone: TimeZone = .current) {
         self.timeZone = timeZone
         let formatter = DateFormatter()
         formatter.calendar = Calendar(identifier: .gregorian)

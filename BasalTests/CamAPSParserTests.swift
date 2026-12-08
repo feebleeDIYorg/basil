@@ -3,7 +3,7 @@ import XCTest
 @testable import Basal
 
 final class CamAPSParserTests: XCTestCase {
-    private let parser = CamAPSParser()
+    private let parser = CamAPSParser(timeZone: TimeZone(identifier: "Europe/Berlin")!)
 
     func testParsesBundledCamAPSFixture() throws {
         let events = try parser.parse(fixtureContent())

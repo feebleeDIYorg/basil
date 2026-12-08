@@ -31,6 +31,7 @@ final class AnalysisViewModel: ObservableObject {
             if didAccess {
                 url.stopAccessingSecurityScopedResource()
             }
+            removeIfInInbox(url)
         }
 
         do {
@@ -60,6 +61,15 @@ final class AnalysisViewModel: ObservableObject {
     private func analyzeIfReady() {
         guard !isApplyingImport, !events.isEmpty else { return }
         analyze()
+    }
+
+    /// Über "Öffnen in" übergebene Dateien landen als Kopie in Documents/Inbox.
+    /// Die Daten liegen danach im Speicher, die Kopie wird nicht mehr gebraucht.
+    private func removeIfInInbox(_ url: URL) {
+        guard let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let inbox = documents.appendingPathComponent("Inbox", isDirectory: true).standardizedFileURL.path
+        guard url.standardizedFileURL.path.hasPrefix(inbox + "/") else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     func analyze() {

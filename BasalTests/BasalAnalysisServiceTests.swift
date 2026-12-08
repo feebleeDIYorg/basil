@@ -3,7 +3,7 @@ import XCTest
 @testable import Basal
 
 final class BasalAnalysisServiceTests: XCTestCase {
-    private let service = BasalAnalysisService()
+    private let service = BasalAnalysisService(timeZone: TimeZone(identifier: "Europe/Berlin")!)
 
     func testSplitsSegmentsAcrossHourlyBoundaries() throws {
         let events = [
@@ -90,8 +90,32 @@ final class BasalAnalysisServiceTests: XCTestCase {
         XCTAssertEqual(summary(in: result, hour: 0).trimmedMean, 3, accuracy: 0.000_1)
     }
 
+    func testHoursFollowClockTimeInOtherTimeZone() throws {
+        let newYork = TimeZone(identifier: "America/New_York")!
+        let parser = CamAPSParser(timeZone: newYork)
+        let service = BasalAnalysisService(timeZone: newYork)
+        let content = """
+        Insulin_infusion ************************************************
+        Time                        Rate
+        (dd/mm/yyyy hh:mm)          (U/h)
+        01/07/2025 05:30	2
+        01/07/2025 07:00	1
+        01/07/2025 08:00	0
+        Glucose_concentration ********************************************
+        """
+
+        let events = try parser.parse(content)
+        let range = try service.availableDateRange(for: events)
+        let result = try service.analyze(events: events, startDate: range.lowerBound, endDate: range.upperBound, trimming: 0)
+
+        // Die Stunden entsprechen der Uhrzeit in der Datei, unabhängig von der Zeitzone.
+        XCTAssertEqual(summary(in: result, hour: 5).mean, 1, accuracy: 0.000_1)
+        XCTAssertEqual(summary(in: result, hour: 6).mean, 2, accuracy: 0.000_1)
+        XCTAssertEqual(summary(in: result, hour: 7).mean, 1, accuracy: 0.000_1)
+    }
+
     func testFixtureProducesAllTwentyFourHoursAndTotals() throws {
-        let parser = CamAPSParser()
+        let parser = CamAPSParser(timeZone: TimeZone(identifier: "Europe/Berlin")!)
         let content = try fixtureContent()
         let events = try parser.parse(content)
         let range = try service.availableDateRange(for: events)

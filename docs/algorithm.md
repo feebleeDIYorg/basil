@@ -15,7 +15,7 @@ Die ersten drei Zeilen des Abschnitts sind Überschriften. Danach erwartet der P
 dd/MM/yyyy HH:mm    Rate
 ```
 
-Komma- und Punkt-Dezimalzahlen werden akzeptiert. Die Zeitzone ist wie in Shiny `Europe/Berlin`.
+Komma- und Punkt-Dezimalzahlen werden akzeptiert. Die Zeitstempel sind lokale Uhrzeiten ohne Zeitzone. Die App liest sie in der Zeitzone des Geräts; die Stunden in der Auswertung entsprechen damit immer der Uhrzeit in der Datei, und Sommerzeitwechsel werden mit der Zeitzone des Geräts gerechnet.
 
 ## 2. Infusionssegmente erzeugen
 
