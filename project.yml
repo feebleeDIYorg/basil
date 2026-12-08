@@ -60,11 +60,6 @@ targets:
       - path: BasalTests
         excludes:
           - "Fixtures/**"
-      # Echte CamAPS-Daten werden nicht eingecheckt. Liegt die Datei lokal vor,
-      # laufen die Fixture-Tests mit, sonst werden sie übersprungen.
-      - path: BasalTests/Fixtures/camaps_fixture.txt
-        buildPhase: resources
-        optional: true
     dependencies:
       - target: Basal
     settings:
