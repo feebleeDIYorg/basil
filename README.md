@@ -89,3 +89,7 @@ Alle Daten werden lokal auf dem Gerät verarbeitet. Die App lädt keine Dateien 
 ## Hinweis zur Vorlage
 
 `shiny app vorlage/app.R` ist die maßgebliche Vorlage. `script.R` ist ein älteres Analyse-Scratchpad und wurde nicht als Quelle für die iOS-Portierung verwendet.
+
+## Lizenz
+
+GPL-3.0, siehe [LICENSE](LICENSE).
