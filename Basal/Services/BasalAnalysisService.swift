@@ -163,7 +163,9 @@ struct BasalAnalysisService {
 
     private func trimmedMean(_ sortedValues: [Double], trimming: Double) -> Double {
         guard !sortedValues.isEmpty else { return 0 }
-        let boundedTrim = min(max(trimming, 0), 0.5)
+        // Wie R `mean(x, trim =)`: ab 50 % Trimming ist das Ergebnis der Median.
+        guard trimming < 0.5 - 1e-9 else { return quantile(sortedValues, probability: 0.5) }
+        let boundedTrim = max(trimming, 0)
         let dropCount = Int(floor(Double(sortedValues.count) * boundedTrim))
         let remaining = sortedValues.dropFirst(dropCount).dropLast(dropCount)
         return mean(Array(remaining.isEmpty ? sortedValues[...] : remaining))
