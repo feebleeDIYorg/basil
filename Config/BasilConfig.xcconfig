@@ -1,0 +1,16 @@
+//
+//  BasilConfig.xcconfig
+//  Aufbau wie DiabTimerConfig.xcconfig (feebleeDIYorg/DiabTimer).
+//
+//  Die Team-ID steht nicht im Repo. In der CI setzt fastlane `DEVELOPMENT_TEAM`
+//  (update_project_team, aus dem Secret TEAMID). Für lokale Builds die eigene Team-ID in
+//  Config/BasilConfig.local.xcconfig eintragen (wird nicht eingecheckt):
+//
+//      DEVELOPMENT_TEAM = ABCDE12345
+//
+
+#include "VersionOverride.xcconfig"
+#include? "BasilConfig.local.xcconfig"
+
+MAIN_APP_BUNDLE_IDENTIFIER = com.$(DEVELOPMENT_TEAM).Basil
+MAIN_APP_DISPLAY_NAME = Basil

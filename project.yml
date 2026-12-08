@@ -1,0 +1,88 @@
+# XcodeGen-Projektbeschreibung. Das Xcode-Projekt wird nicht eingecheckt, sondern mit
+#   xcodegen generate
+# erzeugt (lokal und in der CI). Aufbau wie feebleeDIYorg/DiabTimer.
+name: Basal
+
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: de
+  groupSortPosition: top
+
+configFiles:
+  Debug: Config/BasilConfig.xcconfig
+  Release: Config/BasilConfig.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+targets:
+  Basal:
+    type: application
+    platform: iOS
+    sources:
+      - path: Basal
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MAIN_APP_BUNDLE_IDENTIFIER)
+        PRODUCT_NAME: Basal
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: Basal/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: $(MAIN_APP_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: de
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+
+  BasalTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BasalTests
+        excludes:
+          - "Fixtures/**"
+      # Echte CamAPS-Daten werden nicht eingecheckt. Liegt die Datei lokal vor,
+      # laufen die Fixture-Tests mit, sonst werden sie übersprungen.
+      - path: BasalTests/Fixtures/camaps_fixture.txt
+        buildPhase: resources
+        optional: true
+    dependencies:
+      - target: Basal
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(MAIN_APP_BUNDLE_IDENTIFIER).Tests
+        CODE_SIGN_STYLE: Automatic
+
+schemes:
+  Basal:
+    build:
+      targets:
+        Basal: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BasalTests
+    archive:
+      config: Release
