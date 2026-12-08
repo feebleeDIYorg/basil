@@ -15,10 +15,15 @@ Basal/
     AnalysisViewModel.swift
   Views/
     ContentView.swift
-    ImportPanel.swift
-    AnalysisControls.swift
-    AnalysisCharts.swift
-    SummaryTable.swift
+    EmptyStateView.swift
+    AnalysisView.swift
+    BasalProfileChart.swift
+    HourRow.swift
+    HourDetailView.swift
+    OptionsView.swift
+    InfoView.swift
+    SummaryCSV.swift
+    Formatting.swift
   Resources/
     Info.plist (von XcodeGen erzeugt)
     Assets.xcassets
@@ -37,10 +42,15 @@ project.yml
 
 Die Views sind reine Darstellung:
 
-- `ImportPanel`: Dateiauswahl
-- `AnalysisControls`: Zeitraum, Trimming und Aktualisieren
-- `AnalysisCharts`: Swift-Charts-Visualisierung
-- `SummaryTable`: tabellarische Zusammenfassung
+- `ContentView`: Navigation, Dateiimport, Sheets
+- `EmptyStateView`: erster Start ohne Datei
+- `AnalysisView`: Hauptscreen mit Zeitraum, Kennzahl (Median, getrimmt, Mittelwert), Tagesprofil und Stundenliste
+- `BasalProfileChart`: Stufenlinie mit 25–75-%-Band, Stunde per Wischen wählbar
+- `HourRow`, `HourDetailView`: Stunde in der Liste und Sheet mit allen Kennzahlen und Tageswerten
+- `OptionsView`: Zeitraum (Schnellwahl und Von/Bis), Trimming, Datei, Hinweis
+- `SummaryCSV`: Stundenwerte als CSV zum Teilen
+
+Die zuletzt geöffnete Datei wird nur lokal in Application Support gespeichert, damit Basil beim nächsten Start direkt die Auswertung zeigt.
 
 ## Tests
 

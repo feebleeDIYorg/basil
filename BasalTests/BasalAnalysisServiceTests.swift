@@ -65,6 +65,7 @@ final class BasalAnalysisServiceTests: XCTestCase {
         XCTAssertEqual(hourZero.median, 2, accuracy: 0.000_1)
         XCTAssertEqual(hourZero.q25, 1.5, accuracy: 0.000_1)
         XCTAssertEqual(hourZero.q75, 51, accuracy: 0.000_1)
+        XCTAssertEqual(hourZero.dailyValues.map(\.units), [1, 2, 100])
     }
 
     func testTrimmedMeanAtFiftyPercentIsMedianLikeR() throws {

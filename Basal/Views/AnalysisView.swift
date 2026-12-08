@@ -1,0 +1,166 @@
+import SwiftUI
+
+/// Hauptscreen: Zeitraum, Kennzahl, Tagesprofil und Stundenliste.
+struct AnalysisView: View {
+    @ObservedObject var viewModel: AnalysisViewModel
+    @Binding var statistic: SummaryStatistic
+    let onShowOptions: () -> Void
+
+    @State private var selectedHour: Int?
+    @State private var detailSummary: HourlySummary?
+
+    private var statisticTitle: String {
+        statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)
+    }
+
+    private var rangeLabel: String {
+        let days = viewModel.selectedDayCount
+        return "\(viewModel.startDate.shortGermanDate) – \(viewModel.endDate.shortGermanDate) · \(days) \(days == 1 ? "Tag" : "Tage")"
+    }
+
+    var body: some View {
+        List {
+            Section {
+                Button(action: onShowOptions) {
+                    Label(rangeLabel, systemImage: "calendar")
+                        .font(.subheadline.weight(.medium))
+                }
+                .accessibilityHint("Zeitraum und Trimming ändern")
+
+                Picker("Kennzahl", selection: $statistic) {
+                    ForEach(SummaryStatistic.allCases) { statistic in
+                        Text(statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)).tag(statistic)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+            .listRowSeparator(.hidden)
+
+            if let result = viewModel.result {
+                Section {
+                    profileCard(result)
+                }
+
+                Section {
+                    let scale = result.summaries.map(\.q75).max() ?? 0
+                    ForEach(result.summaries) { summary in
+                        Button {
+                            detailSummary = summary
+                        } label: {
+                            HourRow(
+                                summary: summary,
+                                value: statistic.value(of: summary),
+                                scaleMaximum: scale
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .listRowBackground(summary.hour == selectedHour ? Color.accentColor.opacity(0.12) : nil)
+                    }
+
+                    LabeledContent("Summe") {
+                        Text("\(statistic.value(of: result.total).dailyTotalNumber) IE/Tag")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.primary)
+                            .monospacedDigit()
+                    }
+                } header: {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Stunden")
+                        Spacer()
+                        Text("IE/h")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    Text("Balken: Bereich vom 25. bis 75. Perzentil, Strich: \(statisticTitle). Tippe auf eine Stunde für alle Kennzahlen.")
+                }
+                .headerProminence(.increased)
+            }
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 4, for: .scrollContent)
+        .toolbar {
+            if let result = viewModel.result {
+                ToolbarItem(placement: .bottomBar) {
+                    ShareLink(
+                        item: SummaryCSV(result: result, trimmingLabel: viewModel.trimmingPercentLabel),
+                        preview: SharePreview("Basil-Stundenwerte.csv")
+                    ) {
+                        Label("Als CSV teilen", systemImage: "square.and.arrow.up")
+                    }
+                }
+            }
+        }
+        .sheet(item: $detailSummary) { summary in
+            HourDetailView(summary: summary, statistic: statistic, trimmingLabel: viewModel.trimmingPercentLabel)
+        }
+        .onChange(of: viewModel.result) { _, _ in
+            selectedHour = nil
+        }
+    }
+
+    private func profileCard(_ result: BasalAnalysisResult) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .bottom) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Basal pro Tag")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(statistic.value(of: result.total).dailyTotalNumber)
+                            .font(.largeTitle.bold())
+                            .monospacedDigit()
+                            .contentTransition(.numericText())
+                        Text("IE")
+                            .font(.headline)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+
+                Spacer()
+
+                selectionInfo(result)
+            }
+
+            BasalProfileChart(
+                summaries: result.summaries,
+                statistic: statistic,
+                statisticTitle: statisticTitle,
+                selectedHour: $selectedHour
+            )
+
+            BasalProfileLegend(statisticTitle: statisticTitle)
+        }
+        .padding(.vertical, 6)
+        .animation(.default, value: statistic)
+    }
+
+    @ViewBuilder
+    private func selectionInfo(_ result: BasalAnalysisResult) -> some View {
+        if let selectedHour, let summary = result.summaries.first(where: { $0.hour == selectedHour }) {
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(summary.hourRangeLabel)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Text("\(statistic.value(of: summary).basalNumber) IE/h")
+                    .font(.headline)
+                    .foregroundStyle(Color.accentColor)
+                    .monospacedDigit()
+                Text("25–75 %: \(summary.q25.basalNumber)–\(summary.q75.basalNumber)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+            }
+            .accessibilityElement(children: .combine)
+        } else {
+            Text("Zum Ablesen übers\nDiagramm ziehen")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+}

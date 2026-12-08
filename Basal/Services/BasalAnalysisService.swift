@@ -51,7 +51,6 @@ struct BasalAnalysisService {
 
         let hourlySums = sumUnitsByDateAndHour(selectedSegments)
         let valuesByHour = Dictionary(grouping: hourlySums, by: \.hour)
-            .mapValues { $0.map(\.units) }
 
         let summaries = valuesByHour.keys.sorted().map { hour in
             makeSummary(hour: hour, values: valuesByHour[hour] ?? [], trimming: trimming)
@@ -143,8 +142,8 @@ struct BasalAnalysisService {
         let hour: Int
     }
 
-    private func makeSummary(hour: Int, values: [Double], trimming: Double) -> HourlySummary {
-        let sorted = values.sorted()
+    private func makeSummary(hour: Int, values: [HourlyUnits], trimming: Double) -> HourlySummary {
+        let sorted = values.map(\.units).sorted()
 
         return HourlySummary(
             hour: hour,
@@ -154,7 +153,10 @@ struct BasalAnalysisService {
             q25: quantile(sorted, probability: 0.25),
             q75: quantile(sorted, probability: 0.75),
             minimum: sorted.first ?? 0,
-            maximum: sorted.last ?? 0
+            maximum: sorted.last ?? 0,
+            dailyValues: values
+                .sorted { $0.day < $1.day }
+                .map { DailyHourValue(day: $0.day, units: $0.units) }
         )
     }
 
