@@ -1,8 +1,8 @@
 # Basil
 
-Basil (Xcode-Projekt und Target intern `Basal`) ist eine native iOS-App zur lokalen Analyse von CamAPS-Textdateien. Sie portiert die Funktion der vorhandenen Shiny-Vorlage aus `shiny app vorlage/app.R`: Import einer CamAPS-`.txt`-Datei, Auswahl eines Datumsbereichs, Wahl eines Trimming-Anteils und Anzeige stündlicher Insulin-Infusionskennzahlen.
+Basil (Xcode-Projekt und Target intern `Basal`) ist eine native iOS-App zur lokalen Analyse von CamAPS-Textdateien. Sie importiert eine CamAPS-`.txt`-Datei, lässt einen Datumsbereich und einen Trimming-Anteil wählen und zeigt stündliche Kennzahlen der Insulin-Infusion.
 
-Die App ergänzt keine medizinische Interpretation. Sie berechnet und visualisiert nur die aus der Shiny-App bekannte stündliche Zusammenfassung.
+Die App ergänzt keine medizinische Interpretation. Sie berechnet und visualisiert nur die stündliche Zusammenfassung.
 
 ## Voraussetzungen
 
@@ -79,15 +79,11 @@ Alle Daten werden lokal auf dem Gerät verarbeitet. Die App lädt keine Dateien 
 ## Struktur
 
 - `Basal/Services/CamAPSParser.swift`: liest den `Insulin_infusion`-Abschnitt aus CamAPS-Dateien.
-- `Basal/Services/BasalAnalysisService.swift`: portiert die stündliche Berechnung aus Shiny nach Swift.
+- `Basal/Services/BasalAnalysisService.swift`: berechnet die stündliche Zusammenfassung.
 - `Basal/Views`: SwiftUI-Oberfläche mit Import, Einstellungen, Diagrammen und Tabelle.
 - `BasalTests`: Unit-Tests für Parser und Analyse.
 - `docs/algorithm.md`: fachliche Beschreibung der Berechnung.
 - `docs/project-structure.md`: technische Orientierung im Projekt.
-
-## Hinweis zur Vorlage
-
-`shiny app vorlage/app.R` ist die maßgebliche Vorlage. `script.R` ist ein älteres Analyse-Scratchpad und wurde nicht als Quelle für die iOS-Portierung verwendet.
 
 ## Lizenz
 
