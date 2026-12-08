@@ -4,9 +4,10 @@ import Foundation
 final class AnalysisViewModel: ObservableObject {
     @Published var importedFileName: String?
     @Published var availableDateRange: ClosedRange<Date>?
-    @Published var startDate = Date()
-    @Published var endDate = Date()
-    @Published var trimming = 0.1
+    // Jede Änderung an Zeitraum oder Trimming rechnet sofort neu.
+    @Published var startDate = Date() { didSet { analyzeIfReady() } }
+    @Published var endDate = Date() { didSet { analyzeIfReady() } }
+    @Published var trimming = 0.1 { didSet { analyzeIfReady() } }
     @Published var result: BasalAnalysisResult?
     @Published var errorMessage: String?
     @Published var isImporting = false
@@ -14,6 +15,7 @@ final class AnalysisViewModel: ObservableObject {
     private let parser = CamAPSParser()
     private let service = BasalAnalysisService()
     private var events: [InfusionEvent] = []
+    private var isApplyingImport = false
 
     var hasImportedData: Bool {
         !events.isEmpty
@@ -36,11 +38,13 @@ final class AnalysisViewModel: ObservableObject {
             let parsedEvents = try parser.parse(content)
             let range = try service.availableDateRange(for: parsedEvents)
 
+            isApplyingImport = true
             events = parsedEvents
             importedFileName = url.lastPathComponent
             availableDateRange = range
             startDate = range.lowerBound
             endDate = range.upperBound
+            isApplyingImport = false
             errorMessage = nil
 
             analyze()
@@ -51,6 +55,11 @@ final class AnalysisViewModel: ObservableObject {
             availableDateRange = nil
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func analyzeIfReady() {
+        guard !isApplyingImport, !events.isEmpty else { return }
+        analyze()
     }
 
     func analyze() {

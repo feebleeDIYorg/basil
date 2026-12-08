@@ -36,7 +36,7 @@ struct AnalysisCharts: View {
                     )
                     .foregroundStyle(.red)
                 }
-                .chartYAxisLabel("Infusionsrate")
+                .chartYAxisLabel("Insulin (IE/h)")
                 .chartXAxisLabel("Stunde")
                 .chartLegend(position: .bottom)
                 .frame(height: 280)
@@ -57,7 +57,7 @@ struct AnalysisCharts: View {
                     )
                     .foregroundStyle(.orange)
                 }
-                .chartYAxisLabel("Infusionsrate")
+                .chartYAxisLabel("Insulin (IE/h)")
                 .chartXAxisLabel("Stunde")
                 .frame(height: 280)
             }

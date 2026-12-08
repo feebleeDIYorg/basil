@@ -67,6 +67,29 @@ final class BasalAnalysisServiceTests: XCTestCase {
         XCTAssertEqual(hourZero.q75, 51, accuracy: 0.000_1)
     }
 
+    func testTrimmedMeanAtFiftyPercentIsMedianLikeR() throws {
+        let events = [
+            event("01/01/2025 00:00", rate: 1),
+            event("01/01/2025 01:00", rate: 0),
+            event("02/01/2025 00:00", rate: 2),
+            event("02/01/2025 01:00", rate: 0),
+            event("03/01/2025 00:00", rate: 4),
+            event("03/01/2025 01:00", rate: 0),
+            event("04/01/2025 00:00", rate: 100),
+            event("04/01/2025 01:00", rate: 0)
+        ]
+
+        let result = try service.analyze(
+            events: events,
+            startDate: date("01/01/2025 00:00"),
+            endDate: date("04/01/2025 00:00"),
+            trimming: 0.5
+        )
+
+        // Gerade Anzahl Tage: R liefert bei trim = 0.5 den Median (3), nicht den Mittelwert.
+        XCTAssertEqual(summary(in: result, hour: 0).trimmedMean, 3, accuracy: 0.000_1)
+    }
+
     func testFixtureProducesAllTwentyFourHoursAndTotals() throws {
         let parser = CamAPSParser()
         let content = try fixtureContent()

@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct ContentView: View {
     @StateObject private var viewModel = AnalysisViewModel()
+    @AppStorage("hasAcknowledgedUsageNotice") private var hasAcknowledgedUsageNotice = false
 
     var body: some View {
         NavigationStack {
@@ -28,7 +29,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity)
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Basal")
+            .navigationTitle("Basil")
             .fileImporter(
                 isPresented: $viewModel.isImporting,
                 allowedContentTypes: [.plainText, .text],
@@ -39,6 +40,15 @@ struct ContentView: View {
                 } else if case let .failure(error) = result {
                     viewModel.errorMessage = error.localizedDescription
                 }
+            }
+            .sheet(isPresented: Binding(
+                get: { !hasAcknowledgedUsageNotice },
+                set: { _ in }
+            )) {
+                UsageNoticeView {
+                    hasAcknowledgedUsageNotice = true
+                }
+                .interactiveDismissDisabled()
             }
             .alert("Hinweis", isPresented: Binding(
                 get: { viewModel.errorMessage != nil },
@@ -72,5 +82,36 @@ private struct EmptyState: View {
         )
         .frame(maxWidth: .infinity)
         .padding(.vertical, 48)
+    }
+}
+
+private struct UsageNoticeView: View {
+    let onAcknowledge: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Label("Bevor du startest", systemImage: "info.circle")
+                .font(.title2.bold())
+
+            Text("Basil zeigt eine statistische Auswertung deiner CamAPS-Daten. Die App gibt keine Therapieempfehlung und ist kein Medizinprodukt.")
+
+            Text("Änderungen an Basalraten oder Therapieeinstellungen bitte immer mit deinem Diabetesteam absprechen.")
+
+            Text("Deine Daten bleiben auf diesem Gerät und werden nirgendwohin gesendet.")
+                .foregroundStyle(.secondary)
+
+            Spacer()
+
+            Button {
+                onAcknowledge()
+            } label: {
+                Text("Verstanden")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .padding(24)
+        .presentationDetents([.medium, .large])
     }
 }

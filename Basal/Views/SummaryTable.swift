@@ -6,7 +6,7 @@ struct SummaryTable: View {
 
     private var columns: [(title: String, width: CGFloat)] {
         [
-            ("Stunde", 72),
+            ("Stunde", 120),
             ("Median", 96),
             ("25% Perzentil", 116),
             ("75% Perzentil", 116),
@@ -17,7 +17,7 @@ struct SummaryTable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Stündliche Zusammenfassung")
+            Text("Stündliche Zusammenfassung (IE/h)")
                 .font(.headline)
 
             ScrollView(.horizontal) {
@@ -38,7 +38,7 @@ struct SummaryTable: View {
                     }
 
                     SummaryRow(values: [
-                        "Gesamt",
+                        "Gesamt (IE/Tag)",
                         result.total.median.basalNumber,
                         "-",
                         "-",

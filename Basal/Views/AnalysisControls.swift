@@ -7,8 +7,9 @@ struct AnalysisControls: View {
         VStack(alignment: .leading, spacing: 18) {
             if let range = viewModel.availableDateRange {
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    DatePicker("Von", selection: $viewModel.startDate, in: range, displayedComponents: .date)
-                    DatePicker("Bis", selection: $viewModel.endDate, in: range, displayedComponents: .date)
+                    // "Von" kann nicht hinter "Bis" liegen und umgekehrt.
+                    DatePicker("Von", selection: $viewModel.startDate, in: range.lowerBound ... max(range.lowerBound, viewModel.endDate), displayedComponents: .date)
+                    DatePicker("Bis", selection: $viewModel.endDate, in: min(viewModel.startDate, range.upperBound) ... range.upperBound, displayedComponents: .date)
                 }
             }
 
@@ -22,13 +23,6 @@ struct AnalysisControls: View {
                 }
                 Slider(value: $viewModel.trimming, in: 0 ... 0.5, step: 0.05)
             }
-
-            Button {
-                viewModel.analyze()
-            } label: {
-                Label("Analyse aktualisieren", systemImage: "chart.xyaxis.line")
-            }
-            .buttonStyle(.borderedProminent)
         }
         .padding()
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 8))
