@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @StateObject private var viewModel = AnalysisViewModel()
     @AppStorage("hasAcknowledgedUsageNotice") private var hasAcknowledgedUsageNotice = false
-    @AppStorage("summaryStatistic") private var statistic: SummaryStatistic = .median
+    @AppStorage("summaryStatistic") private var statistic: SummaryStatistic = .trimmedMean
     @State private var isShowingOptions = false
     @State private var importAfterOptions = false
 
