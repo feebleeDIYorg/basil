@@ -139,7 +139,12 @@ final class BasalAnalysisServiceTests: XCTestCase {
 
     private func fixtureContent() throws -> String {
         // Echte CamAPS-Daten liegen nicht im Repo (siehe README, Abschnitt Tests).
-        guard let url = Bundle(for: Self.self).url(forResource: "camaps_fixture", withExtension: "txt") else {
+        // Die Datei wird nicht ins Test-Bundle kopiert, sondern im Simulator direkt neben dem
+        // Quelltext gelesen.
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/camaps_fixture.txt")
+        guard FileManager.default.fileExists(atPath: url.path) else {
             throw XCTSkip("BasalTests/Fixtures/camaps_fixture.txt fehlt, Fixture-Test übersprungen.")
         }
         return try String(contentsOf: url, encoding: .utf8)

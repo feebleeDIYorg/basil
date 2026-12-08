@@ -30,8 +30,8 @@ Die Bundle-ID ergibt sich daraus als `com.<TEAMID>.Basil`.
 Die Unit-Tests für Parser und Analyse laufen mit synthetischen Daten. Zwei Tests nutzen
 zusätzlich einen echten CamAPS-Export. Echte Therapiedaten werden nicht eingecheckt: Wer die
 Tests lokal vollständig laufen lassen will, legt einen Export als
-`BasalTests/Fixtures/camaps_fixture.txt` ab (per `.gitignore` ausgeschlossen) und führt
-`xcodegen generate` erneut aus. Fehlt die Datei, werden diese Tests übersprungen.
+`BasalTests/Fixtures/camaps_fixture.txt` ab (per `.gitignore` ausgeschlossen). Die Tests lesen
+sie im Simulator direkt aus dem Quellordner. Fehlt die Datei, werden diese Tests übersprungen.
 
 ## Build über GitHub Actions (TestFlight)
 
