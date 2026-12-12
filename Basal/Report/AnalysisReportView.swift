@@ -46,10 +46,9 @@ struct AnalysisReportView: View {
             Text(report.rangeLabel)
                 .font(.system(size: 12, weight: .medium))
 
-            Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 2) {
+            VStack(alignment: .leading, spacing: 2) {
                 metaRow("Datei", report.sourceFileName ?? "–")
                 metaRow("Kennzahl", report.statisticTitle)
-                metaRow("Trimming", report.trimmingLabel)
                 metaRow("Erstellt", report.createdLabel)
             }
             .font(.system(size: 9))
@@ -60,9 +59,14 @@ struct AnalysisReportView: View {
     }
 
     private func metaRow(_ label: String, _ value: String) -> some View {
-        GridRow {
-            Text(label).foregroundStyle(Color.black.opacity(0.55))
-            Text(value).lineLimit(1).truncationMode(.middle)
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(label)
+                .foregroundStyle(Color.black.opacity(0.55))
+                .frame(width: 48, alignment: .leading)
+            Text(value)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -219,7 +223,11 @@ struct AnalysisReportView: View {
             .lineLimit(1)
             .padding(.vertical, 2.5)
             .padding(.horizontal, 4)
-            .frame(maxWidth: .infinity, alignment: column == .hour ? .leading : .trailing)
+            .frame(
+                minWidth: column == .hour ? 84 : nil,
+                maxWidth: .infinity,
+                alignment: column == .hour ? .leading : .trailing
+            )
             .background(isSelected ? accent.opacity(0.08) : Color.clear)
     }
 
