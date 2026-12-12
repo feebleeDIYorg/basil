@@ -45,6 +45,24 @@ enum SummaryStatistic: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Kennzahlen, die bei diesem Trimming-Anteil zur Auswahl stehen. Bei 50 % ist der
+    /// getrimmte Mittelwert gleich dem Median, dann gibt es nur den Median. Bei anderen
+    /// Anteilen kommt der getrimmte Mittelwert dazu. Der ungetrimmte Mittelwert steht
+    /// nur noch in Detail, CSV und Bericht.
+    static func selectable(trimming: Double) -> [SummaryStatistic] {
+        isMedianTrimming(trimming) ? [.median] : [.median, .trimmedMean]
+    }
+
+    /// Die tatsächlich gezeigte Kennzahl: die gemerkte Wahl, falls sie bei diesem
+    /// Trimming wählbar ist, sonst der Median.
+    func resolved(trimming: Double) -> SummaryStatistic {
+        Self.selectable(trimming: trimming).contains(self) ? self : .median
+    }
+
+    static func isMedianTrimming(_ trimming: Double) -> Bool {
+        Int((trimming * 100).rounded()) >= 50
+    }
+
     func title(trimmingLabel: String) -> String {
         switch self {
         case .median: "Median"

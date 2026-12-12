@@ -54,7 +54,7 @@ struct OptionsView: View {
                 } header: {
                     Text("Ausreißer")
                 } footer: {
-                    Text("Für den getrimmten Mittelwert fallen je Stunde die höchsten und niedrigsten \(viewModel.trimmingPercentLabel) der Tage weg. 50 % entspricht dem Median.")
+                    Text("Für den getrimmten Mittelwert fallen je Stunde die höchsten und niedrigsten \(viewModel.trimmingPercentLabel) der Tage weg. 50 % entspricht dem Median, dann zeigt Basil nur den Median. Bei anderen Werten lässt sich auf dem Hauptscreen zusätzlich der getrimmte Mittelwert wählen.")
                 }
 
                 Section("Datei") {

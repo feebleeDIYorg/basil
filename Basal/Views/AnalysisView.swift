@@ -27,12 +27,15 @@ struct AnalysisView: View {
                 }
                 .accessibilityHint("Zeitraum und Trimming ändern")
 
-                Picker("Kennzahl", selection: $statistic) {
-                    ForEach(SummaryStatistic.allCases) { statistic in
-                        Text(statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)).tag(statistic)
+                let choices = SummaryStatistic.selectable(trimming: viewModel.trimming)
+                if choices.count > 1 {
+                    Picker("Kennzahl", selection: $statistic) {
+                        ForEach(choices) { statistic in
+                            Text(statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)).tag(statistic)
+                        }
                     }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
             }
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
