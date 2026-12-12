@@ -48,7 +48,7 @@ Die Views sind reine Darstellung:
 
 - `ContentView`: Navigation, Dateiimport, Sheets
 - `EmptyStateView`: erster Start ohne Datei
-- `AnalysisView`: Hauptscreen mit Zeitraum, Kennzahl (Median, getrimmt, Mittelwert), Tagesprofil und Stundenliste
+- `AnalysisView`: Hauptscreen mit Zeitraum, Kennzahl (bei 50 % Trimming nur Median, sonst Median oder getrimmt), Tagesprofil und Stundenliste
 - `BasalProfileChart`: Stufenlinie mit 25–75-%-Band, Stunde per Wischen wählbar
 - `HourRow`, `HourDetailView`: Stunde in der Liste und Sheet mit allen Kennzahlen und Tageswerten
 - `OptionsView`: Zeitraum (Schnellwahl und Von/Bis), Trimming, Datei, Hinweis

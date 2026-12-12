@@ -13,7 +13,7 @@ struct InfoView: View {
             Section("So wird gerechnet") {
                 Text("Aus den Infusionsraten der Datei berechnet Basil für jeden Tag und jede Stunde, wie viele Einheiten tatsächlich abgegeben wurden.")
                 Text("Für jede Stunde des Tages werden diese Werte über alle Tage im Zeitraum zusammengefasst: Median, 25. und 75. Perzentil, Mittelwert und getrimmter Mittelwert.")
-                Text("Beim getrimmten Mittelwert fallen die höchsten und niedrigsten Tage weg, je nach eingestelltem Anteil. 50 % entspricht dem Median.")
+                Text("Beim getrimmten Mittelwert fallen die höchsten und niedrigsten Tage weg, je nach eingestelltem Anteil. 50 % entspricht dem Median. Bei anderen Anteilen kannst du den getrimmten Mittelwert statt des Medians anzeigen.")
                 Text("Die Tagessumme ist die Summe der 24 Stundenwerte der gewählten Kennzahl.")
             }
         }

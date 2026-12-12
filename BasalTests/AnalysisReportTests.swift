@@ -67,7 +67,7 @@ final class AnalysisReportTests: XCTestCase {
         let days = (Calendar.current.dateComponents([.day], from: start, to: range.upperBound).day ?? 0) + 1
 
         let report = AnalysisReport(
-            result: result, statistic: .trimmedMean, trimmingLabel: "50 %",
+            result: result, statistic: .median, trimming: 0.5, trimmingLabel: "50 %",
             startDate: start, endDate: range.upperBound, dayCount: days,
             sourceFileName: "camaps_fixture.txt", createdAt: Date(), appVersion: AnalysisReport.currentAppVersion
         )
@@ -110,7 +110,8 @@ final class AnalysisReportTests: XCTestCase {
 
         return AnalysisReport(
             result: BasalAnalysisResult(summaries: summaries, total: total, segments: []),
-            statistic: .trimmedMean,
+            statistic: .median,
+            trimming: 0.5,
             trimmingLabel: "50 %",
             startDate: start,
             endDate: end,

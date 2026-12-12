@@ -5,6 +5,7 @@ import Foundation
 struct AnalysisReport: Equatable {
     let result: BasalAnalysisResult
     let statistic: SummaryStatistic
+    let trimming: Double
     let trimmingLabel: String
     let startDate: Date
     let endDate: Date
@@ -48,6 +49,7 @@ extension AnalysisReport {
         self.init(
             result: result,
             statistic: statistic,
+            trimming: viewModel.trimming,
             trimmingLabel: viewModel.trimmingPercentLabel,
             startDate: viewModel.startDate,
             endDate: viewModel.endDate,

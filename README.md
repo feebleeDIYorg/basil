@@ -1,6 +1,6 @@
 # Basil
 
-Basil (Xcode-Projekt und Target intern `Basal`) ist eine native iOS-App zur lokalen Analyse von CamAPS-Textdateien. Sie importiert eine CamAPS-`.txt`-Datei, zeigt das stündliche Profil der Insulin-Infusion (Median, getrimmter Mittelwert oder Mittelwert mit 25–75-%-Band) als Diagramm und Stundenliste. Zeitraum und Trimming-Anteil (Standard 50 %) lassen sich in den Optionen ändern. Über „Teilen“ gibt es die Auswertung als PDF-Bericht (eine A4-Seite) oder die Stundenwerte als CSV.
+Basil (Xcode-Projekt und Target intern `Basal`) ist eine native iOS-App zur lokalen Analyse von CamAPS-Textdateien. Sie importiert eine CamAPS-`.txt`-Datei, zeigt das stündliche Profil der Insulin-Infusion (Median mit 25–75-%-Band; bei einem Trimming-Anteil unter 50 % wahlweise der getrimmte Mittelwert) als Diagramm und Stundenliste. Zeitraum und Trimming-Anteil (Standard 50 %) lassen sich in den Optionen ändern. Über „Teilen“ gibt es die Auswertung als PDF-Bericht (eine A4-Seite) oder die Stundenwerte als CSV.
 
 Die App ergänzt keine medizinische Interpretation. Sie berechnet und visualisiert nur die stündliche Zusammenfassung.
 

@@ -100,4 +100,17 @@ final class AnalysisViewModelTests: XCTestCase {
         try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
         return url
     }
+
+    func testFiftyPercentTrimmingOffersOnlyMedian() {
+        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.5), [.median])
+        XCTAssertEqual(SummaryStatistic.trimmedMean.resolved(trimming: 0.5), .median)
+        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.5), .median)
+    }
+
+    func testOtherTrimmingOffersMedianAndTrimmedMean() {
+        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.25), [.median, .trimmedMean])
+        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0), [.median, .trimmedMean])
+        XCTAssertEqual(SummaryStatistic.trimmedMean.resolved(trimming: 0.25), .trimmedMean)
+        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.25), .median)
+    }
 }

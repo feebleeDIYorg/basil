@@ -76,7 +76,7 @@ struct AnalysisReportView: View {
         VStack(alignment: .leading, spacing: 6) {
             sectionTitle("Basal pro Tag")
             HStack(spacing: 10) {
-                ForEach(SummaryStatistic.allCases) { statistic in
+                ForEach(SummaryStatistic.selectable(trimming: report.trimming)) { statistic in
                     totalTile(statistic)
                 }
             }
