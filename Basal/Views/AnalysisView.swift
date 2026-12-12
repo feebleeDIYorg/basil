@@ -171,7 +171,7 @@ struct AnalysisView: View {
                 Text(summary.hourRangeLabel)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
-                Text("\(statistic.value(of: summary).basalNumber) IE/h")
+                Text("\(statisticTitle): \(statistic.value(of: summary).basalNumber) IE/h")
                     .font(.headline)
                     .foregroundStyle(Color.accentColor)
                     .monospacedDigit()
