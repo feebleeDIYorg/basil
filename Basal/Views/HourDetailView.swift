@@ -29,7 +29,7 @@ struct HourDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
                         dailyChart
-                        Text("\(summary.dailyValues.count) Tage · Linie: \(statistic.title(trimmingLabel: trimmingLabel)), Band: 25–75 %")
+                        Text("\(summary.dailyValues.count) Tage · Linie: \(statistic.title(trimmingLabel: trimmingLabel)), gestrichelt: Mittelwert, Band: 25–75 %")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -64,7 +64,13 @@ struct HourDetailView: View {
 
             RuleMark(y: .value(statistic.title(trimmingLabel: trimmingLabel), statisticValue))
                 .foregroundStyle(Color.accentColor)
-                .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+
+            if statistic != .mean {
+                RuleMark(y: .value("Mittelwert", summary.mean))
+                    .foregroundStyle(meanLineColor)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            }
 
             ForEach(summary.dailyValues) { day in
                 PointMark(

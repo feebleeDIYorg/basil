@@ -1,8 +1,13 @@
 import Charts
 import SwiftUI
 
+/// Farbe der Mittelwert-Linie. Orange hebt sich in hellem und dunklem Modus klar vom
+/// blauen Akzent (Median und Band) ab; `Color.orange` passt sich dem Modus selbst an.
+let meanLineColor = Color.orange
+
 /// Tagesprofil als Stufenlinie (so sieht ein Basalprofil an der Pumpe aus) mit dem Band
-/// zwischen 25. und 75. Perzentil. Mit dem Finger über das Diagramm fahren wählt eine Stunde.
+/// zwischen 25. und 75. Perzentil und dem Mittelwert als gestrichelte Vergleichslinie.
+/// Mit dem Finger über das Diagramm fahren wählt eine Stunde.
 struct BasalProfileChart: View {
     let summaries: [HourlySummary]
     let statistic: SummaryStatistic
@@ -10,11 +15,15 @@ struct BasalProfileChart: View {
     @Binding var selectedHour: Int?
     var height: CGFloat = 200
 
+    /// Mittelwert nur zeichnen, wenn er nicht schon die Hauptlinie ist.
+    private var showsMean: Bool { statistic != .mean }
+
     @State private var rawSelection: Double?
 
     private struct Step: Identifiable {
         let hour: Double
         let value: Double
+        let mean: Double
         let q25: Double
         let q75: Double
         var id: Double { hour }
@@ -23,10 +32,10 @@ struct BasalProfileChart: View {
     /// Ein Punkt je Stunde plus ein Endpunkt bei 24, damit die letzte Stufe bis Mitternacht reicht.
     private var steps: [Step] {
         var steps = summaries.map {
-            Step(hour: Double($0.hour), value: statistic.value(of: $0), q25: $0.q25, q75: $0.q75)
+            Step(hour: Double($0.hour), value: statistic.value(of: $0), mean: $0.mean, q25: $0.q25, q75: $0.q75)
         }
         if let last = steps.last {
-            steps.append(Step(hour: last.hour + 1, value: last.value, q25: last.q25, q75: last.q75))
+            steps.append(Step(hour: last.hour + 1, value: last.value, mean: last.mean, q25: last.q25, q75: last.q75))
         }
         return steps
     }
@@ -47,9 +56,21 @@ struct BasalProfileChart: View {
                 .interpolationMethod(.stepEnd)
                 .foregroundStyle(Color.accentColor.opacity(0.22))
 
+                if showsMean {
+                    LineMark(
+                        x: .value("Stunde", step.hour),
+                        y: .value("Mittelwert", step.mean),
+                        series: .value("Linie", "Mittelwert")
+                    )
+                    .interpolationMethod(.stepEnd)
+                    .foregroundStyle(meanLineColor)
+                    .lineStyle(StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 3]))
+                }
+
                 LineMark(
                     x: .value("Stunde", step.hour),
-                    y: .value(statisticTitle, step.value)
+                    y: .value(statisticTitle, step.value),
+                    series: .value("Linie", statisticTitle)
                 )
                 .interpolationMethod(.stepEnd)
                 .foregroundStyle(Color.accentColor)
@@ -62,6 +83,15 @@ struct BasalProfileChart: View {
                     xEnd: .value("Stunde", Double(summary.hour + 1))
                 )
                 .foregroundStyle(Color.accentColor.opacity(0.12))
+
+                if showsMean {
+                    PointMark(
+                        x: .value("Stunde", Double(summary.hour) + 0.5),
+                        y: .value("Mittelwert", summary.mean)
+                    )
+                    .foregroundStyle(meanLineColor)
+                    .symbolSize(45)
+                }
 
                 PointMark(
                     x: .value("Stunde", Double(summary.hour) + 0.5),
@@ -102,7 +132,7 @@ struct BasalProfileChart: View {
         }
         .sensoryFeedback(.selection, trigger: selectedHour)
         .frame(height: height)
-        .accessibilityLabel("Stündliche Basalrate, \(statisticTitle) mit Band vom 25. bis 75. Perzentil")
+        .accessibilityLabel("Stündliche Basalrate, \(statisticTitle) mit Band vom 25. bis 75. Perzentil und Mittelwert")
     }
 }
 
@@ -118,11 +148,26 @@ struct BasalProfileLegend: View {
             }
             HStack(spacing: 6) {
                 RoundedRectangle(cornerRadius: 3).fill(Color.accentColor.opacity(0.22)).frame(width: 16, height: 10)
-                Text("25–75 % der Tage")
+                Text("25.–75. Perzentil")
+            }
+            HStack(spacing: 6) {
+                DashedLegendLine().stroke(meanLineColor, style: StrokeStyle(lineWidth: 2, dash: [4, 2]))
+                    .frame(width: 16, height: 3)
+                Text("Mittelwert")
             }
         }
         .font(.caption)
         .foregroundStyle(.secondary)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Waagrechte Linie für die gestrichelte Legende.
+private struct DashedLegendLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
     }
 }

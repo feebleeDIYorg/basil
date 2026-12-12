@@ -77,7 +77,7 @@ struct AnalysisView: View {
                             .foregroundStyle(.secondary)
                     }
                 } footer: {
-                    Text("Balken: Bereich vom 25. bis 75. Perzentil, Strich: \(statisticTitle). Tippe auf eine Stunde für alle Kennzahlen.")
+                    Text("Balken: Bereich vom 25. bis 75. Perzentil, Strich: \(statisticTitle). Im Diagramm zeigt die gestrichelte orange Linie den Mittelwert. Tippe auf eine Stunde für alle Kennzahlen.")
                 }
                 .headerProminence(.increased)
             }
@@ -135,6 +135,10 @@ struct AnalysisView: View {
                             .font(.headline)
                             .foregroundStyle(.secondary)
                     }
+                    Text("Mittelwert \(result.total.mean.dailyTotalNumber) IE")
+                        .font(.caption)
+                        .foregroundStyle(meanLineColor)
+                        .monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
 
@@ -170,6 +174,10 @@ struct AnalysisView: View {
                 Text("25–75 %: \(summary.q25.basalNumber)–\(summary.q75.basalNumber)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                Text("Mittelwert: \(summary.mean.basalNumber)")
+                    .font(.caption)
+                    .foregroundStyle(meanLineColor)
                     .monospacedDigit()
             }
             .accessibilityElement(children: .combine)
