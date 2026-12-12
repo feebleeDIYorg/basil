@@ -28,9 +28,9 @@ struct AnalysisReport: Equatable {
         )
     }
 
-    /// z. B. "Basil-Bericht 12.11.2026–11.12.2026.pdf"
+    /// Beginnt mit dem Erstelldatum, z. B. "2026-12-19 Basil-Bericht.pdf".
     var fileName: String {
-        "Basil-Bericht \(startDate.fullGermanDate)–\(endDate.fullGermanDate).pdf"
+        "\(createdAt.fileNameDate) Basil-Bericht.pdf"
     }
 
     /// Version aus dem App-Bundle, z. B. "0.1.0 (12)".

@@ -5,8 +5,12 @@ import XCTest
 
 @MainActor
 final class AnalysisReportTests: XCTestCase {
-    func testFileNameContainsRange() {
-        XCTAssertEqual(makeReport().fileName, "Basil-Bericht 01.01.2025–30.01.2025.pdf")
+    func testFileNamesStartWithCreationDate() {
+        let created = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 23, minute: 30))!
+        XCTAssertEqual(makeReport(createdAt: created).fileName, "2026-12-19 Basil-Bericht.pdf")
+
+        let csv = SummaryCSV(result: makeReport().result, trimmingLabel: "50 %", createdAt: created)
+        XCTAssertEqual(csv.fileName, "2026-12-19 Basil-Stundenwerte.csv")
     }
 
     func testRangeLabel() {
@@ -79,7 +83,7 @@ final class AnalysisReportTests: XCTestCase {
 
     // MARK: - Testdaten
 
-    private func makeReport(dayCount: Int = 30, fileName: String = "sample.txt") -> AnalysisReport {
+    private func makeReport(dayCount: Int = 30, fileName: String = "sample.txt", createdAt: Date = Date()) -> AnalysisReport {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         let start = calendar.date(from: DateComponents(year: 2025, month: 1, day: 1))!
@@ -112,7 +116,7 @@ final class AnalysisReportTests: XCTestCase {
             endDate: end,
             dayCount: dayCount,
             sourceFileName: fileName,
-            createdAt: Date(),
+            createdAt: createdAt,
             appVersion: "0.1.0 (1)"
         )
     }

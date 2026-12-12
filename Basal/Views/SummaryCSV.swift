@@ -7,6 +7,12 @@ import UniformTypeIdentifiers
 struct SummaryCSV: Transferable {
     let result: BasalAnalysisResult
     let trimmingLabel: String
+    var createdAt = Date()
+
+    /// Beginnt mit dem Erstelldatum, z. B. "2026-12-19 Basil-Stundenwerte.csv".
+    var fileName: String {
+        "\(createdAt.fileNameDate) Basil-Stundenwerte.csv"
+    }
 
     var text: String {
         var lines = ["Stunde;Median;25 %;75 %;Mittelwert;Getrimmt \(trimmingLabel);Minimum;Maximum;Tage"]
@@ -31,6 +37,6 @@ struct SummaryCSV: Transferable {
         DataRepresentation(exportedContentType: .commaSeparatedText) { csv in
             Data(csv.text.utf8)
         }
-        .suggestedFileName("Basil-Stundenwerte.csv")
+        .suggestedFileName { $0.fileName }
     }
 }

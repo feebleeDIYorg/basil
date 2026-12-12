@@ -106,10 +106,8 @@ struct AnalysisView: View {
             ) {
                 Label("PDF-Bericht", systemImage: "doc.richtext")
             }
-            ShareLink(
-                item: SummaryCSV(result: result, trimmingLabel: viewModel.trimmingPercentLabel),
-                preview: SharePreview("Basil-Stundenwerte.csv")
-            ) {
+            let csv = SummaryCSV(result: result, trimmingLabel: viewModel.trimmingPercentLabel, createdAt: report.createdAt)
+            ShareLink(item: csv, preview: SharePreview(csv.fileName)) {
                 Label("CSV-Tabelle", systemImage: "tablecells")
             }
         } label: {
