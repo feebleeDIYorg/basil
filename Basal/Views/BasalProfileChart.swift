@@ -1,12 +1,13 @@
 import Charts
 import SwiftUI
 
-/// Farbe der Mittelwert-Linie. Orange hebt sich in hellem und dunklem Modus klar vom
-/// blauen Akzent (Median und Band) ab; `Color.orange` passt sich dem Modus selbst an.
-let meanLineColor = Color.orange
+/// Farbe der Vergleichslinie (Mittelwert bzw. Median). Orange hebt sich in hellem und
+/// dunklem Modus klar vom blauen Akzent ab; `Color.orange` passt sich dem Modus selbst an.
+let comparisonLineColor = Color.orange
 
 /// Tagesprofil als Stufenlinie (so sieht ein Basalprofil an der Pumpe aus) mit dem Band
-/// zwischen 25. und 75. Perzentil und dem Mittelwert als gestrichelte Vergleichslinie.
+/// zwischen 25. und 75. Perzentil und einer gestrichelten Vergleichslinie (Mittelwert, oder Median,
+/// wenn der Mittelwert gewählt ist).
 /// Mit dem Finger über das Diagramm fahren wählt eine Stunde.
 struct BasalProfileChart: View {
     let summaries: [HourlySummary]
@@ -15,15 +16,16 @@ struct BasalProfileChart: View {
     @Binding var selectedHour: Int?
     var height: CGFloat = 200
 
-    /// Mittelwert nur zeichnen, wenn er nicht schon die Hauptlinie ist.
-    private var showsMean: Bool { statistic != .mean }
+    private var comparisonTitle: String {
+        statistic.comparison == .mean ? "Mittelwert" : "Median"
+    }
 
     @State private var rawSelection: Double?
 
     private struct Step: Identifiable {
         let hour: Double
         let value: Double
-        let mean: Double
+        let comparison: Double
         let q25: Double
         let q75: Double
         var id: Double { hour }
@@ -32,10 +34,10 @@ struct BasalProfileChart: View {
     /// Ein Punkt je Stunde plus ein Endpunkt bei 24, damit die letzte Stufe bis Mitternacht reicht.
     private var steps: [Step] {
         var steps = summaries.map {
-            Step(hour: Double($0.hour), value: statistic.value(of: $0), mean: $0.mean, q25: $0.q25, q75: $0.q75)
+            Step(hour: Double($0.hour), value: statistic.value(of: $0), comparison: statistic.comparison.value(of: $0), q25: $0.q25, q75: $0.q75)
         }
         if let last = steps.last {
-            steps.append(Step(hour: last.hour + 1, value: last.value, mean: last.mean, q25: last.q25, q75: last.q75))
+            steps.append(Step(hour: last.hour + 1, value: last.value, comparison: last.comparison, q25: last.q25, q75: last.q75))
         }
         return steps
     }
@@ -56,21 +58,19 @@ struct BasalProfileChart: View {
                 .interpolationMethod(.stepEnd)
                 .foregroundStyle(Color.accentColor.opacity(0.22))
 
-                if showsMean {
-                    LineMark(
-                        x: .value("Stunde", step.hour),
-                        y: .value("Mittelwert", step.mean),
-                        series: .value("Linie", "Mittelwert")
-                    )
-                    .interpolationMethod(.stepEnd)
-                    .foregroundStyle(meanLineColor)
-                    .lineStyle(StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 3]))
-                }
+                LineMark(
+                    x: .value("Stunde", step.hour),
+                    y: .value(comparisonTitle, step.comparison),
+                    series: .value("Linie", "Vergleich")
+                )
+                .interpolationMethod(.stepEnd)
+                .foregroundStyle(comparisonLineColor)
+                .lineStyle(StrokeStyle(lineWidth: 1.6, lineJoin: .round, dash: [5, 3]))
 
                 LineMark(
                     x: .value("Stunde", step.hour),
                     y: .value(statisticTitle, step.value),
-                    series: .value("Linie", statisticTitle)
+                    series: .value("Linie", "Kennzahl")
                 )
                 .interpolationMethod(.stepEnd)
                 .foregroundStyle(Color.accentColor)
@@ -84,14 +84,12 @@ struct BasalProfileChart: View {
                 )
                 .foregroundStyle(Color.accentColor.opacity(0.12))
 
-                if showsMean {
-                    PointMark(
-                        x: .value("Stunde", Double(summary.hour) + 0.5),
-                        y: .value("Mittelwert", summary.mean)
-                    )
-                    .foregroundStyle(meanLineColor)
-                    .symbolSize(45)
-                }
+                PointMark(
+                    x: .value("Stunde", Double(summary.hour) + 0.5),
+                    y: .value(comparisonTitle, statistic.comparison.value(of: summary))
+                )
+                .foregroundStyle(comparisonLineColor)
+                .symbolSize(45)
 
                 PointMark(
                     x: .value("Stunde", Double(summary.hour) + 0.5),
@@ -132,13 +130,14 @@ struct BasalProfileChart: View {
         }
         .sensoryFeedback(.selection, trigger: selectedHour)
         .frame(height: height)
-        .accessibilityLabel("Stündliche Basalrate, \(statisticTitle) mit Band vom 25. bis 75. Perzentil und Mittelwert")
+        .accessibilityLabel("Stündliche Basalrate, \(statisticTitle) mit Band vom 25. bis 75. Perzentil und \(comparisonTitle) als Vergleich")
     }
 }
 
 /// Kleine Legende unter dem Diagramm.
 struct BasalProfileLegend: View {
     let statisticTitle: String
+    let comparisonTitle: String
 
     var body: some View {
         HStack(spacing: 16) {
@@ -151,9 +150,9 @@ struct BasalProfileLegend: View {
                 Text("25.–75. Perzentil")
             }
             HStack(spacing: 6) {
-                DashedLegendLine().stroke(meanLineColor, style: StrokeStyle(lineWidth: 2, dash: [4, 2]))
+                DashedLegendLine().stroke(comparisonLineColor, style: StrokeStyle(lineWidth: 2, dash: [4, 2]))
                     .frame(width: 16, height: 3)
-                Text("Mittelwert")
+                Text(comparisonTitle)
             }
         }
         .font(.caption)

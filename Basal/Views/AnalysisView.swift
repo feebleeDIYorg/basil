@@ -13,6 +13,10 @@ struct AnalysisView: View {
         statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)
     }
 
+    private var comparisonTitle: String {
+        statistic.comparison.title(trimmingLabel: viewModel.trimmingPercentLabel)
+    }
+
     private var rangeLabel: String {
         let days = viewModel.selectedDayCount
         return "\(viewModel.startDate.shortGermanDate) – \(viewModel.endDate.shortGermanDate) · \(days) \(days == 1 ? "Tag" : "Tage")"
@@ -77,7 +81,7 @@ struct AnalysisView: View {
                             .foregroundStyle(.secondary)
                     }
                 } footer: {
-                    Text("Balken: Bereich vom 25. bis 75. Perzentil, Strich: \(statisticTitle). Im Diagramm zeigt die gestrichelte orange Linie den Mittelwert. Tippe auf eine Stunde für alle Kennzahlen.")
+                    Text("Balken: Bereich vom 25. bis 75. Perzentil, Strich: \(statisticTitle). Im Diagramm zeigt die gestrichelte orange Linie zum Vergleich den \(comparisonTitle). Tippe auf eine Stunde für alle Kennzahlen.")
                 }
                 .headerProminence(.increased)
             }
@@ -135,9 +139,9 @@ struct AnalysisView: View {
                             .font(.headline)
                             .foregroundStyle(.secondary)
                     }
-                    Text("Mittelwert \(result.total.mean.dailyTotalNumber) IE")
+                    Text("\(comparisonTitle) \(statistic.comparison.value(of: result.total).dailyTotalNumber) IE")
                         .font(.caption)
-                        .foregroundStyle(meanLineColor)
+                        .foregroundStyle(comparisonLineColor)
                         .monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
@@ -154,7 +158,7 @@ struct AnalysisView: View {
                 selectedHour: $selectedHour
             )
 
-            BasalProfileLegend(statisticTitle: statisticTitle)
+            BasalProfileLegend(statisticTitle: statisticTitle, comparisonTitle: comparisonTitle)
         }
         .padding(.vertical, 6)
         .animation(.default, value: statistic)
@@ -175,9 +179,9 @@ struct AnalysisView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
-                Text("Mittelwert: \(summary.mean.basalNumber)")
+                Text("\(comparisonTitle): \(statistic.comparison.value(of: summary).basalNumber)")
                     .font(.caption)
-                    .foregroundStyle(meanLineColor)
+                    .foregroundStyle(comparisonLineColor)
                     .monospacedDigit()
             }
             .accessibilityElement(children: .combine)

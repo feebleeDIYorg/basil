@@ -102,15 +102,17 @@ final class AnalysisViewModelTests: XCTestCase {
     }
 
     func testFiftyPercentTrimmingOffersOnlyMedian() {
-        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.5), [.median])
+        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.5), [.median, .mean])
         XCTAssertEqual(SummaryStatistic.trimmedMean.resolved(trimming: 0.5), .median)
-        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.5), .median)
+        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.5), .mean)
     }
 
     func testOtherTrimmingOffersMedianAndTrimmedMean() {
-        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.25), [.median, .trimmedMean])
-        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0), [.median, .trimmedMean])
+        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.25), [.median, .trimmedMean, .mean])
+        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0), [.median, .trimmedMean, .mean])
         XCTAssertEqual(SummaryStatistic.trimmedMean.resolved(trimming: 0.25), .trimmedMean)
-        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.25), .median)
+        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.25), .mean)
+        XCTAssertEqual(SummaryStatistic.median.comparison, .mean)
+        XCTAssertEqual(SummaryStatistic.mean.comparison, .median)
     }
 }

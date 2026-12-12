@@ -124,7 +124,10 @@ struct AnalysisReportView: View {
                 height: 130
             )
             .font(.system(size: 8))
-            BasalProfileLegend(statisticTitle: report.statisticTitle)
+            BasalProfileLegend(
+                statisticTitle: report.statisticTitle,
+                comparisonTitle: report.statistic.comparison.title(trimmingLabel: report.trimmingLabel)
+            )
                 .font(.system(size: 8))
         }
     }
