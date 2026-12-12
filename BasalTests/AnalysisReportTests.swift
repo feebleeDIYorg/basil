@@ -47,6 +47,36 @@ final class AnalysisReportTests: XCTestCase {
         XCTAssertTrue(data.starts(with: Data("%PDF".utf8)))
     }
 
+    /// Mit lokal vorhandenem CamAPS-Export: Bericht der letzten 14 Tage als Beispiel-PDF
+    /// unter BasalTests/Fixtures/ ablegen (nicht im Repo) und an das Testergebnis hängen.
+    func testWritesExampleReportFromFixture() throws {
+        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
+        let fixture = fixtures.appendingPathComponent("camaps_fixture.txt")
+        guard FileManager.default.fileExists(atPath: fixture.path) else {
+            throw XCTSkip("BasalTests/Fixtures/camaps_fixture.txt fehlt, Beispielbericht übersprungen.")
+        }
+        let events = try CamAPSParser().parse(String(contentsOf: fixture, encoding: .utf8))
+        let service = BasalAnalysisService()
+        let range = try service.availableDateRange(for: events)
+        let start = max(range.lowerBound, Calendar.current.date(byAdding: .day, value: -13, to: range.upperBound)!)
+        let result = try service.analyze(events: events, startDate: start, endDate: range.upperBound, trimming: 0.5)
+        let days = (Calendar.current.dateComponents([.day], from: start, to: range.upperBound).day ?? 0) + 1
+
+        let report = AnalysisReport(
+            result: result, statistic: .trimmedMean, trimmingLabel: "50 %",
+            startDate: start, endDate: range.upperBound, dayCount: days,
+            sourceFileName: "camaps_fixture.txt", createdAt: Date(), appVersion: AnalysisReport.currentAppVersion
+        )
+        let data = AnalysisReportRenderer.pdfData(for: report)
+        XCTAssertEqual(PDFDocument(data: data)?.pageCount, 1)
+        try data.write(to: fixtures.appendingPathComponent("Basil-Bericht-Beispiel.pdf"))
+
+        let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "com.adobe.pdf")
+        attachment.name = report.fileName
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     // MARK: - Testdaten
 
     private func makeReport(dayCount: Int = 30, fileName: String = "sample.txt") -> AnalysisReport {

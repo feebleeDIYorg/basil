@@ -28,3 +28,4 @@ vendor/bundle/
 # Echte Therapiedaten (CamAPS-Exporte) nie einchecken
 BasalTests/Fixtures/*.txt
 *camaps*data*.txt
+BasalTests/Fixtures/*.pdf
