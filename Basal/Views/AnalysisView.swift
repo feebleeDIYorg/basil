@@ -84,12 +84,7 @@ struct AnalysisView: View {
         .toolbar {
             if let result = viewModel.result {
                 ToolbarItem(placement: .bottomBar) {
-                    ShareLink(
-                        item: SummaryCSV(result: result, trimmingLabel: viewModel.trimmingPercentLabel),
-                        preview: SharePreview("Basil-Stundenwerte.csv")
-                    ) {
-                        Label("Als CSV teilen", systemImage: "square.and.arrow.up")
-                    }
+                    shareMenu(result)
                 }
             }
         }
@@ -98,6 +93,25 @@ struct AnalysisView: View {
         }
         .onChange(of: viewModel.result) { _, _ in
             selectedHour = nil
+        }
+    }
+
+    /// Teilen als PDF-Bericht (Zusammenfassung, Diagramm, Tabelle) oder als CSV-Tabelle.
+    private func shareMenu(_ result: BasalAnalysisResult) -> some View {
+        let report = AnalysisReport(viewModel: viewModel, result: result, statistic: statistic)
+        return Menu {
+            ShareLink(
+                item: AnalysisReportPDF(report: report),
+                preview: SharePreview(report.fileName)
+            ) {
+                Label("PDF-Bericht", systemImage: "doc.richtext")
+            }
+            let csv = SummaryCSV(result: result, trimmingLabel: viewModel.trimmingPercentLabel, createdAt: report.createdAt)
+            ShareLink(item: csv, preview: SharePreview(csv.fileName)) {
+                Label("CSV-Tabelle", systemImage: "tablecells")
+            }
+        } label: {
+            Label("Teilen", systemImage: "square.and.arrow.up")
         }
     }
 

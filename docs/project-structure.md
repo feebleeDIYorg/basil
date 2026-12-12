@@ -24,6 +24,10 @@ Basal/
     InfoView.swift
     SummaryCSV.swift
     Formatting.swift
+  Report/
+    AnalysisReport.swift
+    AnalysisReportView.swift
+    AnalysisReportPDF.swift
   Resources/
     Info.plist (von XcodeGen erzeugt)
     Assets.xcassets
@@ -49,6 +53,7 @@ Die Views sind reine Darstellung:
 - `HourRow`, `HourDetailView`: Stunde in der Liste und Sheet mit allen Kennzahlen und Tageswerten
 - `OptionsView`: Zeitraum (Schnellwahl und Von/Bis), Trimming, Datei, Hinweis
 - `SummaryCSV`: Stundenwerte als CSV zum Teilen
+- `AnalysisReport`, `AnalysisReportView`, `AnalysisReportPDF`: PDF-Bericht (eine A4-Seite mit Tagessummen, Tagesprofil und Stundentabelle), wird erst beim Teilen lokal erzeugt
 
 Die zuletzt geöffnete Datei wird nur lokal in Application Support gespeichert, damit Basil beim nächsten Start direkt die Auswertung zeigt.
 
@@ -64,3 +69,4 @@ Die wichtigsten Fälle:
 - Datumsbereiche sind inklusiv.
 - Trimming und Perzentile bleiben stabil.
 - Die Beispieldatei erzeugt alle 24 Stunden.
+- Der PDF-Bericht ist eine A4-Seite und enthält Zeitraum, Kennzahlen und Tabelle als Text.

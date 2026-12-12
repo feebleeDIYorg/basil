@@ -8,6 +8,7 @@ struct BasalProfileChart: View {
     let statistic: SummaryStatistic
     let statisticTitle: String
     @Binding var selectedHour: Int?
+    var height: CGFloat = 200
 
     @State private var rawSelection: Double?
 
@@ -100,7 +101,7 @@ struct BasalProfileChart: View {
             }
         }
         .sensoryFeedback(.selection, trigger: selectedHour)
-        .frame(height: 200)
+        .frame(height: height)
         .accessibilityLabel("Stündliche Basalrate, \(statisticTitle) mit Band vom 25. bis 75. Perzentil")
     }
 }
