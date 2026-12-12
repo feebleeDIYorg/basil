@@ -27,7 +27,7 @@ final class AnalysisReportTests: XCTestCase {
         XCTAssertEqual(bounds.height, AnalysisReportView.pageHeight, accuracy: 0.5)
 
         let text = try XCTUnwrap(document.string)
-        for expected in ["Basalraten-Auswertung", "01.01.2025", "30 Tage", "sample.txt", "Median", "Getr. 50 %", "Summe (IE/Tag)", "23–24 Uhr", "16,8"] {
+        for expected in ["Basalraten-Auswertung", "01.01.2025", "30 Tage", "sample.txt", "Median", "Getr. 50 %", "Summe/Tag", "23–24 Uhr", "16,8"] {
             XCTAssertTrue(text.contains(expected), "\"\(expected)\" fehlt im PDF")
         }
     }

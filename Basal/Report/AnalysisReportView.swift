@@ -13,7 +13,7 @@ struct AnalysisReportView: View {
     private let accent = Color("AccentColor")
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             header
             totals
             profile
@@ -121,7 +121,7 @@ struct AnalysisReportView: View {
                 statistic: report.statistic,
                 statisticTitle: report.statisticTitle,
                 selectedHour: .constant(nil),
-                height: 165
+                height: 130
             )
             .font(.system(size: 8))
             BasalProfileLegend(statisticTitle: report.statisticTitle)
@@ -150,7 +150,7 @@ struct AnalysisReportView: View {
         case .median: "Median"
         case .q25: "25 %"
         case .q75: "75 %"
-        case .mean: "Mittelwert"
+        case .mean: "Mittel"
         case .trimmed: "Getr. \(report.trimmingLabel)"
         case .minimum: "Min"
         case .maximum: "Max"
@@ -174,7 +174,7 @@ struct AnalysisReportView: View {
 
     private func totalValue(of column: Column) -> String {
         switch column {
-        case .hour: "Summe (IE/Tag)"
+        case .hour: "Summe/Tag"
         case .median: report.result.total.median.dailyTotalNumber
         case .mean: report.result.total.mean.dailyTotalNumber
         case .trimmed: report.result.total.trimmedMean.dailyTotalNumber
@@ -210,7 +210,7 @@ struct AnalysisReportView: View {
                     }
                 }
             }
-            .font(.system(size: 8.5))
+            .font(.system(size: 8))
             .monospacedDigit()
         }
     }
@@ -221,10 +221,10 @@ struct AnalysisReportView: View {
             .fontWeight(isSelected ? .semibold : weight)
             .foregroundStyle(isSelected ? AnyShapeStyle(accent) : AnyShapeStyle(.foreground))
             .lineLimit(1)
-            .padding(.vertical, 2.5)
+            .padding(.vertical, 1.5)
             .padding(.horizontal, 4)
             .frame(
-                minWidth: column == .hour ? 84 : nil,
+                minWidth: column == .hour ? 66 : nil,
                 maxWidth: .infinity,
                 alignment: column == .hour ? .leading : .trailing
             )
