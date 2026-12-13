@@ -10,6 +10,7 @@ struct HourDetailView: View {
     @Environment(\.dismiss) private var dismiss
 
     private var statisticValue: Double { statistic.value(of: summary) }
+    private var comparisonTitle: String { statistic.comparison.title(trimmingLabel: trimmingLabel) }
 
     var body: some View {
         NavigationStack {
@@ -29,7 +30,7 @@ struct HourDetailView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
                         dailyChart
-                        Text("\(summary.dailyValues.count) Tage · Linie: \(statistic.title(trimmingLabel: trimmingLabel)), Band: 25–75 %")
+                        Text("\(summary.dailyValues.count) Tage · Linie: \(statistic.title(trimmingLabel: trimmingLabel)), gestrichelt: \(comparisonTitle), Band: 25–75 %")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -64,6 +65,10 @@ struct HourDetailView: View {
 
             RuleMark(y: .value(statistic.title(trimmingLabel: trimmingLabel), statisticValue))
                 .foregroundStyle(Color.accentColor)
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
+
+            RuleMark(y: .value(comparisonTitle, statistic.comparison.value(of: summary)))
+                .foregroundStyle(comparisonLineColor)
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
 
             ForEach(summary.dailyValues) { day in

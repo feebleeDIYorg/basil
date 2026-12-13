@@ -46,11 +46,17 @@ enum SummaryStatistic: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Kennzahlen, die bei diesem Trimming-Anteil zur Auswahl stehen. Bei 50 % ist der
-    /// getrimmte Mittelwert gleich dem Median, dann gibt es nur den Median. Bei anderen
-    /// Anteilen kommt der getrimmte Mittelwert dazu. Der ungetrimmte Mittelwert steht
-    /// nur noch in Detail, CSV und Bericht.
+    /// getrimmte Mittelwert gleich dem Median, dann gibt es Median und Mittelwert. Bei
+    /// anderen Anteilen kommt der getrimmte Mittelwert dazu.
     static func selectable(trimming: Double) -> [SummaryStatistic] {
-        isMedianTrimming(trimming) ? [.median] : [.median, .trimmedMean]
+        isMedianTrimming(trimming) ? [.median, .mean] : [.median, .trimmedMean, .mean]
+    }
+
+    /// Die Vergleichslinie im Diagramm: der Mittelwert, oder der Median, wenn der
+    /// Mittelwert schon die Hauptlinie ist. So sind Median und Mittelwert immer
+    /// gemeinsam zu sehen.
+    var comparison: SummaryStatistic {
+        self == .mean ? .median : .mean
     }
 
     /// Die tatsächlich gezeigte Kennzahl: die gemerkte Wahl, falls sie bei diesem
