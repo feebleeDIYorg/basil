@@ -187,16 +187,20 @@ struct BasalAnalysisServiceTests {
         #expect(result.gaps == [DateInterval(start: date("01/01/2025 02:00"), end: date("01/01/2025 09:10"))])
     }
 
-    @Test("Rundung wie R", arguments: [
-        (0.369 * (10.0 / 60), 0.062),
-        (0.069 * 0.5, 0.034),
-        (1.694 * 0.25, 0.424),
-        (0.642 * 0.25, 0.16),
-        (1.225 * 0.5, 0.613),
-        (0.135 * (50.0 / 60), 0.113),
-        (2.0, 2.0)
-    ])
-    func roundsLikeR(value: Double, expected: Double) {
+    /// Rate, Dauer in Stunden und das Ergebnis von R `round(rate * dauer, 3)`.
+    private static let roundingCases: [(rate: Double, hours: Double, expected: Double)] = [
+        (0.369, 10.0 / 60, 0.062),
+        (0.069, 0.5, 0.034),
+        (1.694, 0.25, 0.424),
+        (0.642, 0.25, 0.16),
+        (1.225, 0.5, 0.613),
+        (0.135, 50.0 / 60, 0.113),
+        (2.0, 1.0, 2.0)
+    ]
+
+    @Test("Rundung wie R", arguments: roundingCases)
+    func roundsLikeR(rate: Double, hours: Double, expected: Double) {
+        let value = rate * hours
         #expect(BasalAnalysisService.rounded(value, digits: 3) == expected)
     }
 
