@@ -2,11 +2,12 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ContentView: View {
-    @StateObject private var viewModel = AnalysisViewModel()
+    @State private var viewModel = AnalysisViewModel()
     @AppStorage("hasAcknowledgedUsageNotice") private var hasAcknowledgedUsageNotice = false
     @AppStorage("summaryStatistic") private var statistic: SummaryStatistic = .median
     @State private var isShowingOptions = false
     @State private var importAfterOptions = false
+    @Namespace private var transition
 
     /// Bei 50 % Trimming immer der Median. Die gemerkte Wahl bleibt erhalten und gilt
     /// wieder, sobald ein anderer Trimming-Anteil eingestellt ist.
@@ -20,7 +21,9 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Group {
-                if viewModel.hasImportedData {
+                if !viewModel.hasRestoredLastImport {
+                    ProgressView()
+                } else if viewModel.hasImportedData {
                     AnalysisView(viewModel: viewModel, statistic: shownStatistic) {
                         isShowingOptions = true
                     }
@@ -30,7 +33,15 @@ struct ContentView: View {
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.systemGroupedBackground))
+            .overlay {
+                if viewModel.isLoading {
+                    ProgressView("Datei wird gelesen …")
+                        .padding(20)
+                        .glassEffect(in: .rect(cornerRadius: 20))
+                }
+            }
             .navigationTitle("Basil")
             .toolbar {
                 if viewModel.hasImportedData {
@@ -41,6 +52,8 @@ struct ContentView: View {
                             Label("Optionen", systemImage: "slider.horizontal.3")
                         }
                     }
+                    // Das Optionen-Sheet wächst aus diesem Knopf (Liquid-Glass-Übergang).
+                    .matchedTransitionSource(id: "options", in: transition)
                     ToolbarItem(placement: .topBarTrailing) {
                         Button {
                             viewModel.isImporting = true
@@ -50,8 +63,11 @@ struct ContentView: View {
                     }
                 }
             }
+            .task {
+                await viewModel.restoreLastImport()
+            }
             .onOpenURL { url in
-                viewModel.importFile(from: url)
+                Task { await viewModel.importFile(from: url) }
             }
             .fileImporter(
                 isPresented: $viewModel.isImporting,
@@ -59,7 +75,7 @@ struct ContentView: View {
                 allowsMultipleSelection: false
             ) { result in
                 if case let .success(urls) = result, let url = urls.first {
-                    viewModel.importFile(from: url)
+                    Task { await viewModel.importFile(from: url) }
                 } else if case let .failure(error) = result {
                     viewModel.errorMessage = error.localizedDescription
                 }
@@ -73,11 +89,9 @@ struct ContentView: View {
                 OptionsView(viewModel: viewModel) {
                     importAfterOptions = true
                 }
+                .navigationTransition(.zoom(sourceID: "options", in: transition))
             }
-            .sheet(isPresented: Binding(
-                get: { !hasAcknowledgedUsageNotice },
-                set: { _ in }
-            )) {
+            .sheet(isPresented: .constant(!hasAcknowledgedUsageNotice)) {
                 UsageNoticeView {
                     hasAcknowledgedUsageNotice = true
                 }

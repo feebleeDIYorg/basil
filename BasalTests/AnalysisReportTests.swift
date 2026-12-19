@@ -1,65 +1,68 @@
+import Foundation
 import PDFKit
 import SwiftUI
-import XCTest
+import Testing
 @testable import Basal
 
 @MainActor
-final class AnalysisReportTests: XCTestCase {
-    func testFileNamesStartWithCreationDate() {
+@Suite("PDF-Bericht und CSV")
+struct AnalysisReportTests {
+    @Test("Dateinamen beginnen mit dem Erstelldatum")
+    func fileNamesStartWithCreationDate() {
         let created = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 19, hour: 23, minute: 30))!
-        XCTAssertEqual(makeReport(createdAt: created).fileName, "2026-12-19 Basil-Bericht.pdf")
+        #expect(makeReport(createdAt: created).fileName == "2026-12-19 Basil-Bericht.pdf")
 
         let csv = SummaryCSV(result: makeReport().result, trimmingLabel: "50 %", createdAt: created)
-        XCTAssertEqual(csv.fileName, "2026-12-19 Basil-Stundenwerte.csv")
+        #expect(csv.fileName == "2026-12-19 Basil-Stundenwerte.csv")
     }
 
-    func testRangeLabel() {
-        XCTAssertEqual(makeReport().rangeLabel, "01.01.2025 – 30.01.2025 · 30 Tage")
-        XCTAssertEqual(makeReport(dayCount: 1).rangeLabel, "01.01.2025 – 30.01.2025 · 1 Tag")
+    @Test("Zeitraum-Text")
+    func rangeLabel() {
+        #expect(makeReport().rangeLabel == "01.01.2025 – 30.01.2025 · 30 Tage")
+        #expect(makeReport(dayCount: 1).rangeLabel == "01.01.2025 – 30.01.2025 · 1 Tag")
     }
 
-    func testPDFHasOnePageWithReportText() throws {
+    @Test("PDF hat eine Seite mit dem Berichtstext")
+    func pdfHasOnePageWithReportText() throws {
         let data = AnalysisReportRenderer.pdfData(for: makeReport())
-        XCTAssertTrue(data.starts(with: Data("%PDF".utf8)))
+        #expect(data.starts(with: Data("%PDF".utf8)))
 
-        let document = try XCTUnwrap(PDFDocument(data: data))
-        XCTAssertEqual(document.pageCount, 1)
+        let document = try #require(PDFDocument(data: data))
+        #expect(document.pageCount == 1)
 
-        let page = try XCTUnwrap(document.page(at: 0))
+        let page = try #require(document.page(at: 0))
         let bounds = page.bounds(for: .mediaBox)
-        XCTAssertEqual(bounds.width, AnalysisReportView.pageWidth, accuracy: 0.5)
-        XCTAssertEqual(bounds.height, AnalysisReportView.pageHeight, accuracy: 0.5)
+        #expect(abs(bounds.width - AnalysisReportView.pageWidth) < 0.5)
+        #expect(abs(bounds.height - AnalysisReportView.pageHeight) < 0.5)
 
-        let text = try XCTUnwrap(document.string)
+        let text = try #require(document.string)
         for expected in ["Basalraten-Auswertung", "01.01.2025", "30 Tage", "sample.txt", "Median", "Getr. 50 %", "Summe/Tag", "23–24 Uhr", "16,8"] {
-            XCTAssertTrue(text.contains(expected), "\"\(expected)\" fehlt im PDF")
+            #expect(text.contains(expected), "\"\(expected)\" fehlt im PDF")
         }
     }
 
     /// Der Inhalt muss auf eine A4-Seite passen, sonst würde er beim Rendern verkleinert.
-    func testContentFitsOnOnePage() {
+    @Test("Inhalt passt auf eine A4-Seite")
+    func contentFitsOnOnePage() {
         let renderer = ImageRenderer(content: AnalysisReportView(report: makeReport(fileName: String(repeating: "lang", count: 40) + ".txt")))
         renderer.proposedSize = ProposedViewSize(width: AnalysisReportView.pageWidth, height: nil)
         var size = CGSize.zero
         renderer.render { renderedSize, _ in size = renderedSize }
-        XCTAssertEqual(size.width, AnalysisReportView.pageWidth, accuracy: 0.5)
-        XCTAssertLessThanOrEqual(size.height, AnalysisReportView.pageHeight + 0.5)
+        #expect(abs(size.width - AnalysisReportView.pageWidth) < 0.5)
+        #expect(size.height <= AnalysisReportView.pageHeight + 0.5)
     }
 
-    func testTransferableExportsPDF() async throws {
+    @Test("Teilen liefert ein PDF")
+    func transferableExportsPDF() async throws {
         let data = try await AnalysisReportPDF(report: makeReport()).exported(as: .pdf)
-        XCTAssertTrue(data.starts(with: Data("%PDF".utf8)))
+        #expect(data.starts(with: Data("%PDF".utf8)))
     }
 
     /// Mit lokal vorhandenem CamAPS-Export: Bericht der letzten 14 Tage als Beispiel-PDF
     /// unter BasalTests/Fixtures/ ablegen (nicht im Repo) und an das Testergebnis hängen.
-    func testWritesExampleReportFromFixture() throws {
-        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
-        let fixture = fixtures.appendingPathComponent("camaps_fixture.txt")
-        guard FileManager.default.fileExists(atPath: fixture.path) else {
-            throw XCTSkip("BasalTests/Fixtures/camaps_fixture.txt fehlt, Beispielbericht übersprungen.")
-        }
-        let events = try CamAPSParser().parse(String(contentsOf: fixture, encoding: .utf8))
+    @Test("Beispielbericht aus echter Datei", .enabled(if: Fixture.isAvailable, "BasalTests/Fixtures/camaps_fixture.txt fehlt"))
+    func writesExampleReportFromFixture() throws {
+        let events = try CamAPSParser().parse(Fixture.content())
         let service = BasalAnalysisService()
         let range = try service.availableDateRange(for: events)
         let start = max(range.lowerBound, Calendar.current.date(byAdding: .day, value: -13, to: range.upperBound)!)
@@ -72,13 +75,9 @@ final class AnalysisReportTests: XCTestCase {
             sourceFileName: "camaps_fixture.txt", createdAt: Date(), appVersion: AnalysisReport.currentAppVersion
         )
         let data = AnalysisReportRenderer.pdfData(for: report)
-        XCTAssertEqual(PDFDocument(data: data)?.pageCount, 1)
-        try data.write(to: fixtures.appendingPathComponent("Basil-Bericht-Beispiel.pdf"))
-
-        let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "com.adobe.pdf")
-        attachment.name = report.fileName
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        #expect(PDFDocument(data: data)?.pageCount == 1)
+        try data.write(to: Fixture.directory.appendingPathComponent("Basil-Bericht-Beispiel.pdf"))
+        Attachment.record(data, named: report.fileName)
     }
 
     // MARK: - Testdaten

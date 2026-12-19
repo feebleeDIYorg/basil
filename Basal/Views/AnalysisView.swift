@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Hauptscreen: Zeitraum, Kennzahl, Tagesprofil und Stundenliste.
 struct AnalysisView: View {
-    @ObservedObject var viewModel: AnalysisViewModel
+    let viewModel: AnalysisViewModel
     @Binding var statistic: SummaryStatistic
     let onShowOptions: () -> Void
 
@@ -24,27 +24,6 @@ struct AnalysisView: View {
 
     var body: some View {
         List {
-            Section {
-                Button(action: onShowOptions) {
-                    Label(rangeLabel, systemImage: "calendar")
-                        .font(.subheadline.weight(.medium))
-                }
-                .accessibilityHint("Zeitraum und Trimming ändern")
-
-                let choices = SummaryStatistic.selectable(trimming: viewModel.trimming)
-                if choices.count > 1 {
-                    Picker("Kennzahl", selection: $statistic) {
-                        ForEach(choices) { statistic in
-                            Text(statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)).tag(statistic)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
-            .listRowSeparator(.hidden)
-
             if let result = viewModel.result {
                 Section {
                     profileCard(result)
@@ -88,6 +67,11 @@ struct AnalysisView: View {
         }
         .listStyle(.insetGrouped)
         .contentMargins(.top, 4, for: .scrollContent)
+        // Zeitraum und Kennzahl bleiben beim Scrollen oben stehen, die Liste läuft unter
+        // dem Glas-Rand durch.
+        .safeAreaBar(edge: .top) {
+            rangeAndStatisticBar
+        }
         .toolbar {
             if let result = viewModel.result {
                 ToolbarItem(placement: .bottomBar) {
@@ -101,6 +85,29 @@ struct AnalysisView: View {
         .onChange(of: viewModel.result) { _, _ in
             selectedHour = nil
         }
+    }
+
+    private var rangeAndStatisticBar: some View {
+        VStack(spacing: 8) {
+            Button(action: onShowOptions) {
+                Label(rangeLabel, systemImage: "calendar")
+                    .font(.subheadline.weight(.medium))
+            }
+            .buttonStyle(.glass)
+            .accessibilityHint("Zeitraum und Trimming ändern")
+
+            let choices = SummaryStatistic.selectable(trimming: viewModel.trimming)
+            if choices.count > 1 {
+                Picker("Kennzahl", selection: $statistic) {
+                    ForEach(choices) { statistic in
+                        Text(statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)).tag(statistic)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 8)
     }
 
     /// Teilen als PDF-Bericht (Zusammenfassung, Diagramm, Tabelle) oder als CSV-Tabelle.

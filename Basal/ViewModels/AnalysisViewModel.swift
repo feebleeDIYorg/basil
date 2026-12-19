@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// Schnellwahl für den Zeitraum, gezählt vom letzten Tag in der Datei rückwärts.
 enum DateRangePreset: Int, CaseIterable, Identifiable {
@@ -19,32 +20,45 @@ enum DateRangePreset: Int, CaseIterable, Identifiable {
     }
 }
 
+/// Inhalt einer eingelesenen Datei. Wird abseits des Main Threads erzeugt.
+private struct LoadedFile: Sendable {
+    let content: String
+    let events: [InfusionEvent]
+    let range: ClosedRange<Date>
+}
+
 @MainActor
-final class AnalysisViewModel: ObservableObject {
+@Observable
+final class AnalysisViewModel {
     static let defaultTrimming = 0.5
 
-    @Published private(set) var importedFileName: String?
-    @Published private(set) var importDate: Date?
-    @Published private(set) var availableDateRange: ClosedRange<Date>?
-    // Jede Änderung an Zeitraum oder Trimming rechnet sofort neu.
-    @Published var startDate = Date() { didSet { analyzeIfReady() } }
-    @Published var endDate = Date() { didSet { analyzeIfReady() } }
-    @Published var trimming: Double {
+    private(set) var importedFileName: String?
+    private(set) var importDate: Date?
+    private(set) var availableDateRange: ClosedRange<Date>?
+    // Jede Änderung an Zeitraum oder Trimming rechnet neu, im Hintergrund.
+    var startDate = Date() { didSet { analyzeIfReady() } }
+    var endDate = Date() { didSet { analyzeIfReady() } }
+    var trimming: Double {
         didSet {
             defaults.set(trimming, forKey: Keys.trimming)
             analyzeIfReady()
         }
     }
-    @Published private(set) var result: BasalAnalysisResult?
-    @Published var errorMessage: String?
-    @Published var isImporting = false
+    private(set) var result: BasalAnalysisResult?
+    /// Eine Datei wird gerade eingelesen.
+    private(set) var isLoading = false
+    /// Die zuletzt geöffnete Datei wurde gesucht (gefunden oder nicht).
+    private(set) var hasRestoredLastImport = false
+    var errorMessage: String?
+    var isImporting = false
 
-    private let parser = CamAPSParser()
-    private let service = BasalAnalysisService()
-    private let defaults: UserDefaults
-    private let storageURL: URL?
     private var events: [InfusionEvent] = []
-    private var isUpdatingRange = false
+
+    @ObservationIgnored private let service = BasalAnalysisService()
+    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let storageURL: URL?
+    @ObservationIgnored private var isUpdatingRange = false
+    @ObservationIgnored private var analysisTask: Task<Void, Never>?
 
     private enum Keys {
         static let trimming = "trimming"
@@ -56,7 +70,6 @@ final class AnalysisViewModel: ObservableObject {
         self.defaults = defaults
         self.storageURL = storageURL
         trimming = defaults.object(forKey: Keys.trimming) as? Double ?? Self.defaultTrimming
-        restoreLastImport()
     }
 
     var hasImportedData: Bool {
@@ -88,61 +101,90 @@ final class AnalysisViewModel: ObservableObject {
         setRange(start: start, end: end)
     }
 
-    func importFile(from url: URL) {
+    /// Liest eine Datei ein. Lesen und Auswerten laufen im Hintergrund; bis das Ergebnis
+    /// da ist, bleibt die bisherige Auswertung stehen.
+    func importFile(from url: URL) async {
+        isLoading = true
         let didAccess = url.startAccessingSecurityScopedResource()
         defer {
             if didAccess {
                 url.stopAccessingSecurityScopedResource()
             }
             removeIfInInbox(url)
+            isLoading = false
         }
 
         do {
-            let content = try String(contentsOf: url, encoding: .utf8)
-            try load(content: content)
+            let file = try await Self.readFile(at: url)
+            apply(file)
             importedFileName = url.lastPathComponent
             importDate = Date()
-            persist(content: content)
+            persist(content: file.content)
             errorMessage = nil
+            await waitForAnalysis()
         } catch {
             errorMessage = error.localizedDescription
         }
     }
 
-    func analyze() {
-        do {
-            result = try service.analyze(
-                events: events,
-                startDate: startDate,
-                endDate: endDate,
-                trimming: trimming
-            )
-            errorMessage = nil
-        } catch {
-            result = nil
-            errorMessage = error.localizedDescription
+    /// Die zuletzt geöffnete Datei liegt nur auf dem Gerät (Application Support, geschützt),
+    /// damit Basil beim nächsten Start gleich die Auswertung zeigt.
+    func restoreLastImport() async {
+        guard !hasRestoredLastImport else { return }
+        defer { hasRestoredLastImport = true }
+        guard let storageURL, let file = try? await Self.readFile(at: storageURL) else { return }
+        // Wurde inzwischen eine Datei über "Öffnen in" geöffnet, hat sie Vorrang.
+        guard events.isEmpty else { return }
+        apply(file)
+        importedFileName = defaults.string(forKey: Keys.fileName)
+        importDate = defaults.object(forKey: Keys.importDate) as? Date
+        await waitForAnalysis()
+    }
+
+    /// Wartet, bis die laufende Auswertung fertig ist.
+    func waitForAnalysis() async {
+        await analysisTask?.value
+    }
+
+    private func analyze() {
+        analysisTask?.cancel()
+        let service = service
+        let events = events
+        let startDate = startDate
+        let endDate = endDate
+        let trimming = trimming
+        analysisTask = Task {
+            let outcome = await Task.detached(priority: .userInitiated) {
+                Result { try service.analyze(events: events, startDate: startDate, endDate: endDate, trimming: trimming) }
+            }.value
+            // Eine neuere Auswertung läuft schon, dieses Ergebnis ist veraltet.
+            guard !Task.isCancelled else { return }
+            switch outcome {
+            case let .success(result):
+                self.result = result
+                errorMessage = nil
+            case let .failure(error):
+                result = nil
+                errorMessage = error.localizedDescription
+            }
         }
     }
 
     // MARK: - Laden und Merken
 
-    private func load(content: String) throws {
-        let parsedEvents = try parser.parse(content)
-        let range = try service.availableDateRange(for: parsedEvents)
-
-        events = parsedEvents
-        availableDateRange = range
-        setRange(start: range.lowerBound, end: range.upperBound)
+    nonisolated private static func readFile(at url: URL) async throws -> LoadedFile {
+        try await Task.detached(priority: .userInitiated) {
+            let content = try String(contentsOf: url, encoding: .utf8)
+            let events = try CamAPSParser().parse(content)
+            let range = try BasalAnalysisService().availableDateRange(for: events)
+            return LoadedFile(content: content, events: events, range: range)
+        }.value
     }
 
-    /// Die zuletzt geöffnete Datei liegt nur auf dem Gerät (Application Support, geschützt),
-    /// damit Basil beim nächsten Start gleich die Auswertung zeigt.
-    private func restoreLastImport() {
-        guard let storageURL,
-              let content = try? String(contentsOf: storageURL, encoding: .utf8),
-              (try? load(content: content)) != nil else { return }
-        importedFileName = defaults.string(forKey: Keys.fileName)
-        importDate = defaults.object(forKey: Keys.importDate) as? Date
+    private func apply(_ file: LoadedFile) {
+        events = file.events
+        availableDateRange = file.range
+        setRange(start: file.range.lowerBound, end: file.range.upperBound)
     }
 
     private func persist(content: String) {
