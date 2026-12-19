@@ -69,6 +69,7 @@ targets:
       - path: BasalTests
         excludes:
           - "Fixtures/**"
+          - "Reference/**"
     dependencies:
       - target: Basal
     settings:

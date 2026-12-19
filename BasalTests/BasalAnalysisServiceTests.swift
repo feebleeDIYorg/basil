@@ -9,8 +9,10 @@ struct BasalAnalysisServiceTests {
     @Test("Segmente werden an Stundengrenzen geteilt")
     func splitsSegmentsAcrossHourlyBoundaries() throws {
         let events = [
+            event("01/01/2025 00:00", rate: 1),
             event("01/01/2025 00:30", rate: 2),
-            event("01/01/2025 02:30", rate: 4)
+            event("01/01/2025 02:30", rate: 4),
+            event("01/01/2025 03:00", rate: 0)
         ]
 
         let result = try service.analyze(
@@ -20,9 +22,9 @@ struct BasalAnalysisServiceTests {
             trimming: 0
         )
 
-        #expect(abs(summary(in: result, hour: 0).mean - 1) < 0.000_1)
+        #expect(abs(summary(in: result, hour: 0).mean - 1.5) < 0.000_1)
         #expect(abs(summary(in: result, hour: 1).mean - 2) < 0.000_1)
-        #expect(abs(summary(in: result, hour: 2).mean - 1) < 0.000_1)
+        #expect(abs(summary(in: result, hour: 2).mean - 3) < 0.000_1)
     }
 
     @Test("Zeitraum schließt Endtag ein, Rate läuft über Mitternacht weiter")
@@ -30,7 +32,8 @@ struct BasalAnalysisServiceTests {
         let events = [
             event("31/12/2024 23:30", rate: 2),
             event("01/01/2025 01:30", rate: 1),
-            event("01/01/2025 02:30", rate: 3)
+            event("01/01/2025 02:30", rate: 3),
+            event("01/01/2025 03:00", rate: 0)
         ]
 
         let result = try service.analyze(
@@ -42,7 +45,30 @@ struct BasalAnalysisServiceTests {
 
         #expect(abs(summary(in: result, hour: 0).mean - 2) < 0.000_1)
         #expect(abs(summary(in: result, hour: 1).mean - 1.5) < 0.000_1)
-        #expect(abs(summary(in: result, hour: 2).mean - 0.5) < 0.000_1)
+        #expect(abs(summary(in: result, hour: 2).mean - 2) < 0.000_1)
+    }
+
+    @Test("Nur teilweise erfasste Stunden am Dateirand zählen nicht")
+    func partialHoursAtFileEdgesAreExcluded() throws {
+        let events = [
+            event("01/01/2025 00:08", rate: 1),
+            event("01/01/2025 02:00", rate: 2),
+            event("02/01/2025 14:37", rate: 0)
+        ]
+
+        let result = try service.analyze(
+            events: events,
+            startDate: date("01/01/2025 00:00"),
+            endDate: date("02/01/2025 00:00"),
+            trimming: 0
+        )
+
+        // 00:08–01:00 am ersten Tag fehlt, ebenso 14:00–14:37 am letzten Tag.
+        #expect(summary(in: result, hour: 0).dailyValues.count == 1)
+        #expect(summary(in: result, hour: 1).dailyValues.count == 2)
+        #expect(summary(in: result, hour: 13).dailyValues.count == 2)
+        #expect(summary(in: result, hour: 14).dailyValues.count == 1)
+        #expect(abs(summary(in: result, hour: 0).mean - 2) < 0.000_1)
     }
 
     @Test("Getrimmter Mittelwert lässt Extreme symmetrisch weg")
@@ -105,6 +131,7 @@ struct BasalAnalysisServiceTests {
         Insulin_infusion ************************************************
         Time                        Rate
         (dd/mm/yyyy hh:mm)          (U/h)
+        01/07/2025 05:00	0
         01/07/2025 05:30	2
         01/07/2025 07:00	1
         01/07/2025 08:00	0
@@ -139,6 +166,38 @@ struct BasalAnalysisServiceTests {
         #expect(result.total.mean > 0)
         #expect(result.total.median > 0)
         #expect(result.total.trimmedMean > 0)
+    }
+
+    @Test("Lange Lücken im Zeitraum werden gemeldet")
+    func reportsLongGapsInRange() throws {
+        // Bis 02:00 und ab 09:10 alle 2 Stunden ein Eintrag (normal), dazwischen 7 Std. 10 Min. nichts.
+        // Am 2. Januar folgt eine weitere Lücke, die außerhalb des Zeitraums liegt.
+        let times = ["01/01/2025 00:00", "01/01/2025 02:00", "01/01/2025 09:10", "01/01/2025 11:00",
+                     "01/01/2025 13:00", "01/01/2025 15:00", "01/01/2025 17:00", "01/01/2025 19:00",
+                     "01/01/2025 21:00", "01/01/2025 23:00", "02/01/2025 01:00", "02/01/2025 08:00"]
+        let events = times.map { event($0, rate: 1) }
+
+        let result = try service.analyze(
+            events: events,
+            startDate: date("01/01/2025 00:00"),
+            endDate: date("01/01/2025 00:00"),
+            trimming: 0
+        )
+
+        #expect(result.gaps == [DateInterval(start: date("01/01/2025 02:00"), end: date("01/01/2025 09:10"))])
+    }
+
+    @Test("Rundung wie R", arguments: [
+        (0.369 * (10.0 / 60), 0.062),
+        (0.069 * 0.5, 0.034),
+        (1.694 * 0.25, 0.424),
+        (0.642 * 0.25, 0.16),
+        (1.225 * 0.5, 0.613),
+        (0.135 * (50.0 / 60), 0.113),
+        (2.0, 2.0)
+    ])
+    func roundsLikeR(value: Double, expected: Double) {
+        #expect(BasalAnalysisService.rounded(value, digits: 3) == expected)
     }
 
     @Test("Ungültiger Zeitraum wirft Fehler")

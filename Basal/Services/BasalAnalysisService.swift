@@ -64,7 +64,27 @@ struct BasalAnalysisService {
             trimmedMean: summaries.reduce(0) { $0 + $1.trimmedMean }
         )
 
-        return BasalAnalysisResult(summaries: summaries, total: total, segments: selectedSegments)
+        return BasalAnalysisResult(
+            summaries: summaries,
+            total: total,
+            segments: selectedSegments,
+            gaps: gaps(in: events, from: rangeStart, to: rangeEnd)
+        )
+    }
+
+    /// Ab dieser Dauer ohne Eintrag weist Basil auf eine Lücke hin. CamAPS schreibt sonst
+    /// etwa alle 10 Minuten, bei gleichbleibender Rate in älteren Exporten auch mal 2 Stunden nicht.
+    static let gapThreshold: TimeInterval = 3 * 3_600
+
+    /// Abstände zwischen zwei Einträgen, die mindestens `gapThreshold` lang sind und in den
+    /// gewählten Zeitraum fallen.
+    func gaps(in events: [InfusionEvent], from start: Date, to end: Date) -> [DateInterval] {
+        let dates = events.map(\.dateTime).sorted()
+        return zip(dates, dates.dropFirst()).compactMap { current, next in
+            guard next.timeIntervalSince(current) >= Self.gapThreshold,
+                  next > start, current < end else { return nil }
+            return DateInterval(start: current, end: next)
+        }
     }
 
     private func buildSegments(from events: [InfusionEvent]) -> [InfusionSegment] {
@@ -109,7 +129,7 @@ struct BasalAnalysisService {
                 end: next.date,
                 rate: current.rate,
                 hours: hours,
-                units: rounded(current.rate * hours, digits: 3)
+                units: Self.rounded(current.rate * hours, digits: 3)
             )
         }
     }
@@ -128,14 +148,23 @@ struct BasalAnalysisService {
             )
         }
 
-        return grouped.map { key, segments in
-            HourlyUnits(
+        return grouped.compactMap { key, segments in
+            // Stunden am Anfang und Ende der Datei sind oft nur teilweise erfasst (z. B. erster
+            // Eintrag um 00:08) und würden den Wert dieser Stunde nach unten ziehen. Sie zählen
+            // nur, wenn die ganze Stunde abgedeckt ist. Bei der Zeitumstellung im Herbst
+            // kommt eine Stunde doppelt vor, die bleibt wie bisher drin.
+            let coveredHours = segments.reduce(0) { $0 + $1.hours }
+            guard coveredHours >= Self.minimumHourCoverage else { return nil }
+            return HourlyUnits(
                 day: key.day,
                 hour: key.hour,
                 units: segments.reduce(0) { $0 + $1.units }
             )
         }
     }
+
+    /// Kleine Toleranz für Rundung, eine Stunde gilt ab 59 Minuten und 56 Sekunden als vollständig.
+    static let minimumHourCoverage = 0.999
 
     private struct HourKey: Hashable {
         let day: Date
@@ -192,8 +221,19 @@ struct BasalAnalysisService {
         return sortedValues[lowerIndex] + fraction * (sortedValues[upperIndex] - sortedValues[lowerIndex])
     }
 
-    private func rounded(_ value: Double, digits: Int) -> Double {
+    /// Rundet wie R (ab 4.0, `round(x, digits)`): von den beiden Nachbarwerten mit `digits`
+    /// Nachkommastellen gewinnt der, der in Gleitkomma-Rechnung näher an `value` liegt, bei
+    /// Gleichstand der gerade. So entstehen dieselben Einheiten wie in der Shiny-App, auch bei
+    /// Werten wie 0,0345, die als Double knapp unter oder über der Mitte liegen.
+    static func rounded(_ value: Double, digits: Int) -> Double {
         let multiplier = pow(10, Double(digits))
-        return (value * multiplier).rounded() / multiplier
+        let scaled = value * multiplier
+        let lowerStep = scaled.rounded(.down)
+        let lower = lowerStep / multiplier
+        let upper = scaled.rounded(.up) / multiplier
+        let distanceUp = upper - value
+        let distanceDown = value - lower
+        let lowerIsOdd = lowerStep.truncatingRemainder(dividingBy: 2) != 0
+        return distanceUp < distanceDown || (distanceUp == distanceDown && lowerIsOdd) ? upper : lower
     }
 }

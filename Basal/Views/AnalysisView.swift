@@ -29,6 +29,12 @@ struct AnalysisView: View {
                     profileCard(result)
                 }
 
+                if !result.gaps.isEmpty {
+                    Section {
+                        DataGapNotice(gaps: result.gaps)
+                    }
+                }
+
                 Section {
                     let scale = result.summaries.map(\.q75).max() ?? 0
                     ForEach(result.summaries) { summary in
