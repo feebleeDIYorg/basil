@@ -32,6 +32,8 @@ zusätzlich einen echten CamAPS-Export. Echte Therapiedaten werden nicht eingech
 Tests lokal vollständig laufen lassen will, legt einen Export als
 `BasalTests/Fixtures/camaps_fixture.txt` ab (per `.gitignore` ausgeschlossen). Die Tests lesen
 sie im Simulator direkt aus dem Quellordner. Fehlt die Datei, werden diese Tests übersprungen.
+Ein Referenztest vergleicht die Berechnung mit fest hinterlegten Werten einer synthetischen Datei
+(`BasalTests/Reference`, Details in `docs/algorithm.md`). Die Tests nutzen Swift Testing.
 
 ## Build über GitHub Actions (TestFlight)
 
