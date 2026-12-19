@@ -43,6 +43,10 @@ struct ContentView: View {
                 }
             }
             .navigationTitle("Basil")
+            // Mit großem Titel verschiebt sich beim Hochscrollen bis zum Anschlag der obere
+            // Rand, an dem die haftende Zeitraum-/Kennzahl-Leiste hängt. Beides schaukelt sich
+            // dann gegenseitig auf und die Ansicht zittert. Mit kleinem Titel bleibt der Rand fest.
+            .navigationBarTitleDisplayMode(viewModel.hasImportedData ? .inline : .automatic)
             .toolbar {
                 if viewModel.hasImportedData {
                     ToolbarItem(placement: .topBarTrailing) {
