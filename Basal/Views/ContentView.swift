@@ -66,6 +66,12 @@ struct ContentView: View {
             .task {
                 await viewModel.restoreLastImport()
             }
+            // iPad: CamAPS-Export aus "Dateien" oder einer anderen App aufs Fenster ziehen.
+            .dropDestination(for: URL.self) { urls, _ in
+                guard let url = urls.first else { return false }
+                Task { await viewModel.importFile(from: url) }
+                return true
+            }
             .onOpenURL { url in
                 Task { await viewModel.importFile(from: url) }
             }
