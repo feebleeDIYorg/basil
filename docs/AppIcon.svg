@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F7D3A"/><stop offset="1" stop-color="#1B5228"/></linearGradient>
+<linearGradient id="lf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9BE27A"/><stop offset="1" stop-color="#4DB04A"/></linearGradient>
+<clipPath id="lc"><path d="M 0 -400 C 220.00000000000003 -280.0 288.0 40.0 136.0 256.0 C 80.0 336.0 28.000000000000004 380.0 0 400 C -28.000000000000004 380.0 -80.0 336.0 -136.0 256.0 C -288.0 40.0 -220.00000000000003 -280.0 0 -400 Z"/></clipPath></defs><rect width="1024" height="1024" fill="url(#bg)"/>
+<g transform="translate(512 520) rotate(35)">
+<path d="M 0 -400 C 220.00000000000003 -280.0 288.0 40.0 136.0 256.0 C 80.0 336.0 28.000000000000004 380.0 0 400 C -28.000000000000004 380.0 -80.0 336.0 -136.0 256.0 C -288.0 40.0 -220.00000000000003 -280.0 0 -400 Z" fill="url(#lf)"/>
+<path d="M 0 400 L 0 470" stroke="#9BE27A" stroke-width="34" stroke-linecap="round"/>
+<g clip-path="url(#lc)"><path d="M 0.0 330 V 202.0 H 28.8 V 74.0 H -18.0 V -54.0 H 36.0 V -182.0 H 0.0 V -310.0" fill="none" stroke="#FFFFFF" stroke-width="40" stroke-linejoin="round" stroke-linecap="round"/></g>
+</g></svg>
