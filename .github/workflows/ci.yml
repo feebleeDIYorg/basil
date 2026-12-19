@@ -18,7 +18,11 @@ jobs:
     runs-on: xcode-27
     steps:
       - name: Select Xcode version
-        run: "sudo xcode-select --switch /Applications/Xcode_27.0.app/Contents/Developer"
+        # Neueste installierte Xcode-27-Version ohne Beta/RC (lokal wird mit 27.2 gebaut).
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27*.app | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          echo "Xcode: $XCODE"
+          sudo xcode-select --switch "$XCODE/Contents/Developer"
 
       - name: Checkout Repo
         uses: actions/checkout@v5
@@ -65,7 +69,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             > xcodebuild.log 2>&1
           STATUS=$?
-          grep -E "error:|[Tt]est [Cc]ase .*(passed|failed)|\*\* (BUILD|TEST)" xcodebuild.log | tail -300
+          grep -E "error:|[Tt]est .*(passed|failed|skipped)|\*\* (BUILD|TEST)" xcodebuild.log | tail -300
           if [ $STATUS -ne 0 ]; then
             echo "::group::Ende von xcodebuild.log"
             tail -120 xcodebuild.log

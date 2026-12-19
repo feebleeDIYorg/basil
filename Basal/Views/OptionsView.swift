@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Einstellungen der Auswertung als Sheet: Zeitraum, Trimming, Datei, Info.
 struct OptionsView: View {
-    @ObservedObject var viewModel: AnalysisViewModel
+    @Bindable var viewModel: AnalysisViewModel
     /// Wird nach dem Schließen ausgeführt, damit der Dateidialog nicht mit dem Sheet kollidiert.
     let onImportRequested: () -> Void
 
@@ -84,7 +84,8 @@ struct OptionsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    // Änderungen gelten sofort, deshalb nur Schließen statt Sichern/Abbrechen.
+                    Button(role: .close) { dismiss() }
                 }
             }
         }

@@ -1,3 +1,4 @@
+import Accessibility
 import Charts
 import SwiftUI
 
@@ -131,6 +132,67 @@ struct BasalProfileChart: View {
         .sensoryFeedback(.selection, trigger: selectedHour)
         .frame(height: height)
         .accessibilityLabel("Stündliche Basalrate, \(statisticTitle) mit Band vom 25. bis 75. Perzentil und \(comparisonTitle) als Vergleich")
+        // Audio-Graph und Diagramm-Details für VoiceOver.
+        .accessibilityChartDescriptor(
+            BasalProfileChartDescriptor(
+                summaries: summaries,
+                statistic: statistic,
+                statisticTitle: statisticTitle,
+                comparisonTitle: comparisonTitle
+            )
+        )
+    }
+}
+
+/// Beschreibt das Tagesprofil für VoiceOver: je Stunde die gewählte Kennzahl und die Vergleichslinie.
+struct BasalProfileChartDescriptor: AXChartDescriptorRepresentable {
+    let summaries: [HourlySummary]
+    let statistic: SummaryStatistic
+    let statisticTitle: String
+    let comparisonTitle: String
+
+    func makeChartDescriptor() -> AXChartDescriptor {
+        let values = summaries.map { statistic.value(of: $0) }
+        let comparisons = summaries.map { statistic.comparison.value(of: $0) }
+        let maximum = max((values + comparisons).max() ?? 0, 0.1)
+
+        let xAxis = AXNumericDataAxisDescriptor(
+            title: "Uhrzeit",
+            range: 0 ... 23,
+            gridlinePositions: [0, 6, 12, 18]
+        ) { hour in
+            String(format: "%02d bis %02d Uhr", Int(hour), Int(hour) + 1)
+        }
+        let yAxis = AXNumericDataAxisDescriptor(
+            title: "Einheiten pro Stunde",
+            range: 0 ... maximum,
+            gridlinePositions: []
+        ) { value in
+            "\(value.basalNumber) Einheiten"
+        }
+
+        let main = AXDataSeriesDescriptor(
+            name: statisticTitle,
+            isContinuous: true,
+            dataPoints: zip(summaries, values).map { AXDataPoint(x: Double($0.hour), y: $1) }
+        )
+        let comparison = AXDataSeriesDescriptor(
+            name: comparisonTitle,
+            isContinuous: true,
+            dataPoints: zip(summaries, comparisons).map { AXDataPoint(x: Double($0.hour), y: $1) }
+        )
+
+        let peak = zip(summaries, values).max { $0.1 < $1.1 }
+        let summary = peak.map { "Höchster Wert \($0.1.basalNumber) Einheiten von \($0.0.hourRangeLabel)." }
+
+        return AXChartDescriptor(
+            title: "Tagesprofil der Basalrate",
+            summary: summary,
+            xAxis: xAxis,
+            yAxis: yAxis,
+            additionalAxes: [],
+            series: [main, comparison]
+        )
     }
 }
 

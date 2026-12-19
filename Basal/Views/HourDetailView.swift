@@ -35,16 +35,15 @@ struct HourDetailView: View {
                             .foregroundStyle(.secondary)
                     }
                     .padding()
-                    .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+                    .background(.fill.quaternary, in: .rect(cornerRadius: 14))
                 }
                 .padding()
             }
-            .background(Color(.systemGroupedBackground))
             .navigationTitle(summary.hourRangeLabel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Fertig") { dismiss() }
+                    Button(role: .close) { dismiss() }
                 }
             }
         }
@@ -113,7 +112,7 @@ private struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        .background(.fill.quaternary, in: .rect(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }

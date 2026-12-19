@@ -1,74 +1,103 @@
 import Foundation
-import XCTest
+import Testing
 @testable import Basal
 
 @MainActor
-final class AnalysisViewModelTests: XCTestCase {
-    private var defaults: UserDefaults!
-    private var suiteName: String!
-    private var directory: URL!
+@Suite("Auswertung im ViewModel")
+final class AnalysisViewModelTests {
+    private let suiteName = "AnalysisViewModelTests-\(UUID().uuidString)"
+    private let defaults: UserDefaults
+    private let directory: URL
 
-    override func setUp() async throws {
-        suiteName = "AnalysisViewModelTests-\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suiteName)
+    init() throws {
+        defaults = UserDefaults(suiteName: suiteName)!
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
-    override func tearDown() async throws {
-        defaults.removePersistentDomain(forName: suiteName)
+    deinit {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: directory)
     }
 
-    func testDefaultTrimmingIsFiftyPercent() {
+    @Test("Standard-Trimming ist 50 %")
+    func defaultTrimmingIsFiftyPercent() {
         let viewModel = makeViewModel()
-        XCTAssertEqual(viewModel.trimming, 0.5, accuracy: 0.000_1)
-        XCTAssertEqual(viewModel.trimmingPercentLabel, "50 %")
+        #expect(abs(viewModel.trimming - 0.5) < 0.000_1)
+        #expect(viewModel.trimmingPercentLabel == "50 %")
     }
 
-    func testTrimmingIsRemembered() {
+    @Test("Trimming wird gemerkt")
+    func trimmingIsRemembered() {
         makeViewModel().trimming = 0.2
-        XCTAssertEqual(makeViewModel().trimming, 0.2, accuracy: 0.000_1)
+        #expect(abs(makeViewModel().trimming - 0.2) < 0.000_1)
     }
 
-    func testPresetsCountBackFromLastDay() throws {
+    @Test("Schnellwahl zählt vom letzten Tag zurück")
+    func presetsCountBackFromLastDay() async throws {
         let viewModel = makeViewModel()
-        viewModel.importFile(from: try writeSample(days: 30))
+        await viewModel.importFile(from: try writeSample(days: 30))
 
-        XCTAssertEqual(viewModel.activePreset, .all)
-        XCTAssertEqual(viewModel.selectedDayCount, 30)
+        #expect(viewModel.activePreset == .all)
+        #expect(viewModel.selectedDayCount == 30)
 
         viewModel.apply(.week)
-        XCTAssertEqual(viewModel.activePreset, .week)
-        XCTAssertEqual(viewModel.selectedDayCount, 7)
-        XCTAssertEqual(viewModel.result?.summaries.first?.dailyValues.count, 7)
+        await viewModel.waitForAnalysis()
+        #expect(viewModel.activePreset == .week)
+        #expect(viewModel.selectedDayCount == 7)
+        #expect(viewModel.result?.summaries.first?.dailyValues.count == 7)
 
         viewModel.apply(.fourWeeks)
-        XCTAssertEqual(viewModel.selectedDayCount, 28)
+        #expect(viewModel.selectedDayCount == 28)
     }
 
-    func testLastImportIsRestoredOnNextLaunch() throws {
+    @Test("Letzte Datei ist beim nächsten Start wieder da")
+    func lastImportIsRestoredOnNextLaunch() async throws {
         let first = makeViewModel()
-        first.importFile(from: try writeSample(days: 3))
-        XCTAssertTrue(first.hasImportedData)
+        await first.importFile(from: try writeSample(days: 3))
+        #expect(first.hasImportedData)
 
         let second = makeViewModel()
-        XCTAssertTrue(second.hasImportedData)
-        XCTAssertEqual(second.importedFileName, "sample.txt")
-        XCTAssertEqual(second.result?.summaries.count, 24)
+        #expect(!second.hasImportedData)
+        await second.restoreLastImport()
+        #expect(second.hasRestoredLastImport)
+        #expect(second.hasImportedData)
+        #expect(second.importedFileName == "sample.txt")
+        #expect(second.result?.summaries.count == 24)
     }
 
-    func testFailedImportKeepsPreviousData() throws {
+    @Test("Ohne gemerkte Datei bleibt der Startbildschirm leer")
+    func restoreWithoutStoredFile() async {
         let viewModel = makeViewModel()
-        viewModel.importFile(from: try writeSample(days: 3))
+        await viewModel.restoreLastImport()
+        #expect(viewModel.hasRestoredLastImport)
+        #expect(!viewModel.hasImportedData)
+    }
+
+    @Test("Fehlerhafte Datei behält die bisherigen Daten")
+    func failedImportKeepsPreviousData() async throws {
+        let viewModel = makeViewModel()
+        await viewModel.importFile(from: try writeSample(days: 3))
 
         let broken = directory.appendingPathComponent("broken.txt")
         try "kein CamAPS".write(to: broken, atomically: true, encoding: .utf8)
-        viewModel.importFile(from: broken)
+        await viewModel.importFile(from: broken)
 
-        XCTAssertNotNil(viewModel.errorMessage)
-        XCTAssertTrue(viewModel.hasImportedData)
-        XCTAssertEqual(viewModel.importedFileName, "sample.txt")
+        #expect(viewModel.errorMessage != nil)
+        #expect(viewModel.hasImportedData)
+        #expect(viewModel.importedFileName == "sample.txt")
+        #expect(!viewModel.isLoading)
+    }
+
+    @Test("Zeitraum-Änderung rechnet neu")
+    func changingRangeRecalculates() async throws {
+        let viewModel = makeViewModel()
+        await viewModel.importFile(from: try writeSample(days: 10))
+        let end = try #require(viewModel.availableDateRange?.upperBound)
+
+        viewModel.startDate = end
+        await viewModel.waitForAnalysis()
+        #expect(viewModel.result?.summaries.first?.dailyValues.count == 1)
     }
 
     private func makeViewModel() -> AnalysisViewModel {
@@ -101,18 +130,23 @@ final class AnalysisViewModelTests: XCTestCase {
         return url
     }
 
-    func testFiftyPercentTrimmingOffersOnlyMedian() {
-        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.5), [.median, .mean])
-        XCTAssertEqual(SummaryStatistic.trimmedMean.resolved(trimming: 0.5), .median)
-        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.5), .mean)
+    @Test("Bei 50 % gibt es keinen getrimmten Mittelwert")
+    func fiftyPercentTrimmingOffersOnlyMedian() {
+        #expect(SummaryStatistic.selectable(trimming: 0.5) == [.median, .mean])
+        #expect(SummaryStatistic.trimmedMean.resolved(trimming: 0.5) == .median)
+        #expect(SummaryStatistic.mean.resolved(trimming: 0.5) == .mean)
     }
 
-    func testOtherTrimmingOffersMedianAndTrimmedMean() {
-        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0.25), [.median, .trimmedMean, .mean])
-        XCTAssertEqual(SummaryStatistic.selectable(trimming: 0), [.median, .trimmedMean, .mean])
-        XCTAssertEqual(SummaryStatistic.trimmedMean.resolved(trimming: 0.25), .trimmedMean)
-        XCTAssertEqual(SummaryStatistic.mean.resolved(trimming: 0.25), .mean)
-        XCTAssertEqual(SummaryStatistic.median.comparison, .mean)
-        XCTAssertEqual(SummaryStatistic.mean.comparison, .median)
+    @Test("Bei anderem Trimming ist der getrimmte Mittelwert wählbar", arguments: [0.0, 0.25])
+    func otherTrimmingOffersMedianAndTrimmedMean(trimming: Double) {
+        #expect(SummaryStatistic.selectable(trimming: trimming) == [.median, .trimmedMean, .mean])
+        #expect(SummaryStatistic.trimmedMean.resolved(trimming: trimming) == .trimmedMean)
+        #expect(SummaryStatistic.mean.resolved(trimming: trimming) == .mean)
+    }
+
+    @Test("Vergleichslinie ist immer die andere Kennzahl")
+    func comparisonStatistic() {
+        #expect(SummaryStatistic.median.comparison == .mean)
+        #expect(SummaryStatistic.mean.comparison == .median)
     }
 }

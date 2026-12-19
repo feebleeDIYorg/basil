@@ -2,12 +2,13 @@ import SwiftUI
 
 /// Hauptscreen: Zeitraum, Kennzahl, Tagesprofil und Stundenliste.
 struct AnalysisView: View {
-    @ObservedObject var viewModel: AnalysisViewModel
+    let viewModel: AnalysisViewModel
     @Binding var statistic: SummaryStatistic
     let onShowOptions: () -> Void
 
     @State private var selectedHour: Int?
     @State private var detailSummary: HourlySummary?
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var statisticTitle: String {
         statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)
@@ -23,71 +24,32 @@ struct AnalysisView: View {
     }
 
     var body: some View {
-        List {
-            Section {
-                Button(action: onShowOptions) {
-                    Label(rangeLabel, systemImage: "calendar")
-                        .font(.subheadline.weight(.medium))
-                }
-                .accessibilityHint("Zeitraum und Trimming ändern")
-
-                let choices = SummaryStatistic.selectable(trimming: viewModel.trimming)
-                if choices.count > 1 {
-                    Picker("Kennzahl", selection: $statistic) {
-                        ForEach(choices) { statistic in
-                            Text(statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)).tag(statistic)
-                        }
+        Group {
+            if isWide, let result = viewModel.result {
+                // iPad und Querformat: Diagramm links, Stundenliste rechts.
+                HStack(spacing: 0) {
+                    list {
+                        profileSections(result)
                     }
-                    .pickerStyle(.segmented)
-                }
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
-            .listRowSeparator(.hidden)
-
-            if let result = viewModel.result {
-                Section {
-                    profileCard(result)
-                }
-
-                Section {
-                    let scale = result.summaries.map(\.q75).max() ?? 0
-                    ForEach(result.summaries) { summary in
-                        Button {
-                            detailSummary = summary
-                        } label: {
-                            HourRow(
-                                summary: summary,
-                                value: statistic.value(of: summary),
-                                scaleMaximum: scale
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .listRowBackground(summary.hour == selectedHour ? Color.accentColor.opacity(0.12) : nil)
+                    list {
+                        hoursSection(result)
                     }
-
-                    LabeledContent("Summe") {
-                        Text("\(statistic.value(of: result.total).dailyTotalNumber) IE/Tag")
-                            .fontWeight(.semibold)
-                            .foregroundStyle(.primary)
-                            .monospacedDigit()
-                    }
-                } header: {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text("Stunden")
-                        Spacer()
-                        Text("IE/h")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-                } footer: {
-                    Text("Balken: Bereich vom 25. bis 75. Perzentil, Strich: \(statisticTitle). Im Diagramm zeigt die gestrichelte orange Linie zum Vergleich den \(comparisonTitle). Tippe auf eine Stunde für alle Kennzahlen.")
+                    .frame(maxWidth: 440)
                 }
-                .headerProminence(.increased)
+            } else {
+                list {
+                    if let result = viewModel.result {
+                        profileSections(result)
+                        hoursSection(result)
+                    }
+                }
             }
         }
-        .listStyle(.insetGrouped)
-        .contentMargins(.top, 4, for: .scrollContent)
+        // Zeitraum und Kennzahl bleiben beim Scrollen oben stehen, die Liste läuft unter
+        // dem Glas-Rand durch.
+        .safeAreaBar(edge: .top) {
+            rangeAndStatisticBar
+        }
         .toolbar {
             if let result = viewModel.result {
                 ToolbarItem(placement: .bottomBar) {
@@ -101,6 +63,92 @@ struct AnalysisView: View {
         .onChange(of: viewModel.result) { _, _ in
             selectedHour = nil
         }
+    }
+
+    private var isWide: Bool {
+        horizontalSizeClass == .regular
+    }
+
+    private func list<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        List {
+            content()
+        }
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 4, for: .scrollContent)
+    }
+
+    @ViewBuilder
+    private func profileSections(_ result: BasalAnalysisResult) -> some View {
+        Section {
+            profileCard(result)
+        }
+
+        if !result.gaps.isEmpty {
+            Section {
+                DataGapNotice(gaps: result.gaps)
+            }
+        }
+    }
+
+    private func hoursSection(_ result: BasalAnalysisResult) -> some View {
+        Section {
+            let scale = result.summaries.map(\.q75).max() ?? 0
+            ForEach(result.summaries) { summary in
+                Button {
+                    detailSummary = summary
+                } label: {
+                    HourRow(
+                        summary: summary,
+                        value: statistic.value(of: summary),
+                        scaleMaximum: scale
+                    )
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(summary.hour == selectedHour ? Color.accentColor.opacity(0.12) : nil)
+            }
+
+            LabeledContent("Summe") {
+                Text("\(statistic.value(of: result.total).dailyTotalNumber) IE/Tag")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.primary)
+                    .monospacedDigit()
+            }
+        } header: {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Stunden")
+                Spacer()
+                Text("IE/h")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+        } footer: {
+            Text("Balken: Bereich vom 25. bis 75. Perzentil, Strich: \(statisticTitle). Im Diagramm zeigt die gestrichelte orange Linie zum Vergleich den \(comparisonTitle). Tippe auf eine Stunde für alle Kennzahlen.")
+        }
+        .headerProminence(.increased)
+    }
+
+    private var rangeAndStatisticBar: some View {
+        VStack(spacing: 8) {
+            Button(action: onShowOptions) {
+                Label(rangeLabel, systemImage: "calendar")
+                    .font(.subheadline.weight(.medium))
+            }
+            .buttonStyle(.glass)
+            .accessibilityHint("Zeitraum und Trimming ändern")
+
+            let choices = SummaryStatistic.selectable(trimming: viewModel.trimming)
+            if choices.count > 1 {
+                Picker("Kennzahl", selection: $statistic) {
+                    ForEach(choices) { statistic in
+                        Text(statistic.title(trimmingLabel: viewModel.trimmingPercentLabel)).tag(statistic)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 520)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 8)
     }
 
     /// Teilen als PDF-Bericht (Zusammenfassung, Diagramm, Tabelle) oder als CSV-Tabelle.
@@ -155,7 +203,8 @@ struct AnalysisView: View {
                 summaries: result.summaries,
                 statistic: statistic,
                 statisticTitle: statisticTitle,
-                selectedHour: $selectedHour
+                selectedHour: $selectedHour,
+                height: isWide ? 300 : 200
             )
 
             BasalProfileLegend(statisticTitle: statisticTitle, comparisonTitle: comparisonTitle)

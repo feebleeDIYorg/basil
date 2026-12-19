@@ -104,4 +104,7 @@ struct BasalAnalysisResult: Equatable {
     let summaries: [HourlySummary]
     let total: SummaryTotal
     let segments: [InfusionSegment]
+    /// Lange Abschnitte ohne Eintrag im Zeitraum. Basil rechnet dort mit der letzten Rate
+    /// weiter, das stimmt aber nicht, wenn die Pumpe in der Zeit getrennt war.
+    var gaps: [DateInterval] = []
 }

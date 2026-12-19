@@ -1,25 +1,28 @@
 import Foundation
-import XCTest
+import Testing
 @testable import Basal
 
-final class CamAPSParserTests: XCTestCase {
+@Suite("CamAPS-Datei lesen")
+struct CamAPSParserTests {
     private let parser = CamAPSParser(timeZone: TimeZone(identifier: "Europe/Berlin")!)
 
-    func testParsesBundledCamAPSFixture() throws {
-        let events = try parser.parse(fixtureContent())
+    @Test("Echte Datei wird gelesen", .enabled(if: Fixture.isAvailable, "BasalTests/Fixtures/camaps_fixture.txt fehlt"))
+    func parsesFixture() throws {
+        let events = try parser.parse(Fixture.content())
 
-        XCTAssertGreaterThan(events.count, 7_000)
-        XCTAssertEqual(events.first?.rate ?? -1, 0.382, accuracy: 0.000_1)
+        #expect(events.count > 7_000)
+        #expect(abs((events.first?.rate ?? -1) - 0.382) < 0.000_1)
 
-        let components = berlinCalendar.dateComponents([.day, .month, .year, .hour, .minute], from: try XCTUnwrap(events.first?.dateTime))
-        XCTAssertEqual(components.day, 9)
-        XCTAssertEqual(components.month, 11)
-        XCTAssertEqual(components.year, 2024)
-        XCTAssertEqual(components.hour, 0)
-        XCTAssertEqual(components.minute, 4)
+        let components = berlinCalendar.dateComponents([.day, .month, .year, .hour, .minute], from: try #require(events.first?.dateTime))
+        #expect(components.day == 9)
+        #expect(components.month == 11)
+        #expect(components.year == 2024)
+        #expect(components.hour == 0)
+        #expect(components.minute == 4)
     }
 
-    func testMissingInfusionSectionThrowsReadableError() {
+    @Test("Fehlender Infusionsabschnitt ergibt lesbaren Fehler")
+    func missingInfusionSectionThrowsReadableError() {
         let content = """
         Meal ************************************************************
         Time CHO
@@ -27,13 +30,14 @@ final class CamAPSParserTests: XCTestCase {
         Time conc
         """
 
-        XCTAssertThrowsError(try parser.parse(content)) { error in
-            XCTAssertEqual(error as? CamAPSParserError, .missingInfusionSection)
-            XCTAssertNotNil(error.localizedDescription)
+        let error = #expect(throws: CamAPSParserError.missingInfusionSection) {
+            try parser.parse(content)
         }
+        #expect(error?.errorDescription?.isEmpty == false)
     }
 
-    func testMissingGlucoseSectionThrowsReadableError() {
+    @Test("Fehlender Glukoseabschnitt ergibt Fehler")
+    func missingGlucoseSectionThrowsReadableError() {
         let content = """
         Insulin_infusion ************************************************
         Time Rate
@@ -41,12 +45,13 @@ final class CamAPSParserTests: XCTestCase {
         01/01/2025 00:00 1.0
         """
 
-        XCTAssertThrowsError(try parser.parse(content)) { error in
-            XCTAssertEqual(error as? CamAPSParserError, .missingGlucoseSection)
+        #expect(throws: CamAPSParserError.missingGlucoseSection) {
+            try parser.parse(content)
         }
     }
 
-    func testParsesRowsSeparatedByTabsOrSpaces() throws {
+    @Test("Tabs, Leerzeichen und Dezimalkomma")
+    func parsesRowsSeparatedByTabsOrSpaces() throws {
         let content = """
         Insulin_infusion ************************************************
         Time                        Rate
@@ -60,22 +65,7 @@ final class CamAPSParserTests: XCTestCase {
 
         let events = try parser.parse(content)
 
-        XCTAssertEqual(events.count, 2)
-        XCTAssertEqual(events[0].rate, 1.25, accuracy: 0.000_1)
-        XCTAssertEqual(events[1].rate, 2.5, accuracy: 0.000_1)
-    }
-
-    private func fixtureContent() throws -> String {
-        // Echte CamAPS-Daten liegen nicht im Repo (siehe README, Abschnitt Tests).
-        // Die Datei wird nicht ins Test-Bundle kopiert, sondern im Simulator direkt neben dem
-        // Quelltext gelesen.
-        let url = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/camaps_fixture.txt")
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            throw XCTSkip("BasalTests/Fixtures/camaps_fixture.txt fehlt, Fixture-Test übersprungen.")
-        }
-        return try String(contentsOf: url, encoding: .utf8)
+        #expect(events.map(\.rate) == [1.25, 2.5])
     }
 
     private var berlinCalendar: Calendar {
